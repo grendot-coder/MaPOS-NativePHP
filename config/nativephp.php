@@ -204,7 +204,8 @@ return [
         'npm run build',
         'php artisan config:cache',
         'php artisan route:cache',
-        'php artisan view:cache',
+        // Skipped: compiling 450+ Flux/vendor Blade templates can hit NativePHP's 300s timeout,
+        // and nativephp-internal cleanup_exclude_files excludes storage/framework/views/* anyway.
     ],
 
     'postbuild' => [

@@ -474,6 +474,12 @@
                         <span>Bayar Transaksi [F8]</span>
                     </button>
 
+                    @if(! $activeShift)
+                    <div class="text-[11px] text-amber-600 dark:text-amber-400 font-medium text-center">
+                        Buka shift kasir terlebih dahulu sebelum memproses transaksi.
+                    </div>
+                    @endif
+
                     @if(count($cart) > 0)
                     <button
                         type="button"
@@ -592,6 +598,12 @@
             </div>
         </div>
 
+        @php
+        $kasTersediaKembalian = max(0, (float) $saldoKasSaatIni);
+        $kembalianPreview = $paymentMethod === 'cash' ? max(0, round((float) $nominalBayar - $grandTotal, 2)) : 0;
+        $kembalianMelebihiKas = $paymentMethod === 'cash' && $kembalianPreview > 0 && $kembalianPreview > $kasTersediaKembalian;
+        @endphp
+
         @if($paymentMethod === 'cash')
         <!-- Tombol Pecahan Cepat Tunai -->
         <div class="space-y-1">
@@ -621,7 +633,12 @@
 
         <!-- Input Nominal Bayar -->
         <div class="space-y-1">
-            <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Nominal Tunai Diterima (Rp):</label>
+            <div class="flex items-center justify-between text-xs">
+                <label class="font-semibold text-zinc-700 dark:text-zinc-300">Nominal Tunai Diterima (Rp):</label>
+                <span class="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                    Maks. Kembalian Laci: <strong class="text-zinc-800 dark:text-zinc-200">Rp {{ number_format($kasTersediaKembalian, 0, ',', '.') }}</strong>
+                </span>
+            </div>
             <div class="relative">
                 <span class="absolute inset-y-0 left-0 pl-3 flex items-center font-bold text-zinc-400 font-mono text-sm">Rp</span>
                 <input
@@ -636,729 +653,739 @@
         </div>
 
         <!-- Box Kembalian -->
-        <div class="p-3 rounded {{ (float)$nominalBayar >= $grandTotal ? 'bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700' : 'bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800' }} flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider {{ (float)$nominalBayar >= $grandTotal ? 'text-zinc-700 dark:text-zinc-300' : 'text-rose-700 dark:text-rose-300' }}">
+        <div class="p-3 rounded {{ (float)$nominalBayar >= $grandTotal && ! $kembalianMelebihiKas ? 'bg-zinc-50 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700' : 'bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800' }} flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider {{ (float)$nominalBayar >= $grandTotal && ! $kembalianMelebihiKas ? 'text-zinc-700 dark:text-zinc-300' : 'text-rose-700 dark:text-rose-300' }}">
                 {{ (float)$nominalBayar >= $grandTotal ? 'Kembalian:' : 'Uang Kurang:' }}
             </span>
-            <span class="text-xl font-black font-mono {{ (float)$nominalBayar >= $grandTotal ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+            <span class="text-xl font-black font-mono {{ (float)$nominalBayar >= $grandTotal && ! $kembalianMelebihiKas ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
                 Rp {{ number_format(abs((float)$nominalBayar - $grandTotal), 0, ',', '.') }}
             </span>
         </div>
+
+        @if($kembalianMelebihiKas)
+        <div class="p-3 rounded border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/40 text-xs text-rose-700 dark:text-rose-300 space-y-1">
+            <div class="font-bold">Kas laci tidak mencukupi untuk kembalian!</div>
+            <div>
+                Kembalian <strong class="font-mono">Rp {{ number_format($kembalianPreview, 0, ',', '.') }}</strong> melebihi saldo laci <strong class="font-mono">Rp {{ number_format($kasTersediaKembalian, 0, ',', '.') }}</strong>.
+                Gunakan <strong>Uang Pas</strong> (<span class="font-mono">Rp {{ number_format($grandTotal, 0, ',', '.') }}</span>) atau nominal maksimal <span class="font-mono font-bold">Rp {{ number_format($grandTotal + $kasTersediaKembalian, 0, ',', '.') }}</span>.
+            </div>
+        </div>
+        @endif
         @elseif($paymentMethod === 'tempo')
-            @if($selectedCustomer)
-            <div class="p-3 rounded border {{ $selectedCustomer->sisa_limit_kredit >= $grandTotal && $selectedCustomer->limit_kredit > 0 ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700' : 'bg-rose-50 dark:bg-rose-950/30 border-rose-300 dark:border-rose-700' }} text-xs space-y-1 font-mono">
-                <div class="font-bold text-zinc-900 dark:text-zinc-100">Bon Member: {{ $selectedCustomer->nama }}</div>
-                <div class="flex justify-between">
-                    <span>Sisa Limit Kredit:</span>
-                    <span class="font-bold">Rp {{ number_format($selectedCustomer->sisa_limit_kredit, 0, ',', '.') }}</span>
-                </div>
-                @if($selectedCustomer->limit_kredit <= 0 || $selectedCustomer->sisa_limit_kredit < $grandTotal)
-                <div class="text-rose-600 dark:text-rose-400 font-sans font-semibold pt-1">
+        @if($selectedCustomer)
+        <div class="p-3 rounded border {{ $selectedCustomer->sisa_limit_kredit >= $grandTotal && $selectedCustomer->limit_kredit > 0 ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700' : 'bg-rose-50 dark:bg-rose-950/30 border-rose-300 dark:border-rose-700' }} text-xs space-y-1 font-mono">
+            <div class="font-bold text-zinc-900 dark:text-zinc-100">Bon Member: {{ $selectedCustomer->nama }}</div>
+            <div class="flex justify-between">
+                <span>Sisa Limit Kredit:</span>
+                <span class="font-bold">Rp {{ number_format($selectedCustomer->sisa_limit_kredit, 0, ',', '.') }}</span>
+            </div>
+            @if($selectedCustomer->limit_kredit <= 0 || $selectedCustomer->sisa_limit_kredit < $grandTotal)
+                    <div class="text-rose-600 dark:text-rose-400 font-sans font-semibold pt-1">
                     Limit kredit tidak mencukupi untuk transaksi bon ini.
-                </div>
-                @endif
-            </div>
-            @else
-            <div class="p-3 rounded border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-700 dark:text-rose-300">
-                Pembayaran <strong>Bon / Tempo</strong> wajib memilih Pelanggan / Member terlebih dahulu di panel sebelah kanan.
-            </div>
-            @endif
-        @elseif($paymentMethod === 'qris')
-            @if($midtransConfigured)
-                @if($midtransOrderId)
-                <div @if($midtransStatus === 'pending') wire:poll.3s="checkMidtransStatus" @endif class="p-3 rounded border border-indigo-200 dark:border-indigo-800 bg-zinc-50 dark:bg-zinc-800/60 text-center space-y-2.5">
-                    <div class="flex items-center justify-between text-[11px] font-mono">
-                        <span class="text-zinc-500">Order: <strong class="text-zinc-900 dark:text-zinc-100">{{ $midtransOrderId }}</strong></span>
-                        <span class="px-1.5 py-0.5 rounded font-bold uppercase {{ $midtransStatus === 'pending' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-rose-100 text-rose-700' }}">
-                            {{ $midtransStatus ?: 'pending' }}
-                        </span>
-                    </div>
-
-                    @if($midtransQrUrl)
-                    <div class="inline-block p-2 bg-white rounded border border-zinc-200 mx-auto">
-                        <img src="{{ $midtransQrUrl }}" alt="QRIS Midtrans" class="w-44 h-44 mx-auto object-contain" />
-                    </div>
-                    @endif
-
-                    @if($midtransQrString)
-                    <div x-data="{ copiedQr: false }" class="text-[11px]">
-                        <button type="button" @click="navigator.clipboard.writeText(@js($midtransQrString)); copiedQr = true; setTimeout(() => copiedQr = false, 2000)" class="text-indigo-600 dark:text-indigo-400 hover:underline font-mono">
-                            <span x-show="!copiedQr">Salin QR String (Untuk Simulator Midtrans)</span>
-                            <span x-show="copiedQr" class="text-emerald-600 font-bold">QR String Tersalin!</span>
-                        </button>
-                    </div>
-                    @endif
-
-                    <div class="flex items-center justify-center gap-2 pt-1">
-                        <flux:button type="button" wire:click="checkMidtransStatus" variant="primary" size="xs" icon="arrow-path">
-                            Cek Status Bayar
-                        </flux:button>
-                        <flux:button type="button" wire:click="cancelMidtransQris" variant="subtle" size="xs">
-                            Batalkan QRIS
-                        </flux:button>
-                    </div>
-                </div>
-                @else
-                <div class="p-3 rounded border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/30 space-y-2.5 text-xs">
-                    <div class="text-indigo-800 dark:text-indigo-200">
-                        Klik tombol di bawah untuk membuat kode <strong>QRIS Dinamis Midtrans</strong> sebesar <strong class="font-mono">Rp {{ number_format($grandTotal, 0, ',', '.') }}</strong>, atau konfirmasi manual jika memakai QRIS statis.
-                    </div>
-                    <flux:button type="button" wire:click="generateMidtransQris" variant="primary" size="sm" icon="qr-code" class="w-full">
-                        Buat QRIS Midtrans
-                    </flux:button>
-                </div>
-                @endif
-            @else
-            <div class="p-3 rounded border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/30 text-xs text-indigo-800 dark:text-indigo-200 space-y-1">
-                <div>Konfirmasi pembayaran <strong>QRIS</strong> sebesar <strong class="font-mono">Rp {{ number_format($grandTotal, 0, ',', '.') }}</strong> secara manual.</div>
-                <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Tip: Isi <code>MIDTRANS_SERVER_KEY</code> di file <code>.env</code> untuk mengaktifkan QRIS Dinamis Midtrans Sandbox otomatis.</div>
-            </div>
-            @endif
-        @else
-        <div class="p-3 rounded border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/30 text-xs text-indigo-800 dark:text-indigo-200">
-            Pastikan pembayaran non-tunai (<strong>{{ strtoupper($paymentMethod) }}</strong>) sebesar <strong class="font-mono">Rp {{ number_format($grandTotal, 0, ',', '.') }}</strong> sudah masuk sebelum menyimpan transaksi.
         </div>
         @endif
+</div>
+@else
+<div class="p-3 rounded border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-700 dark:text-rose-300">
+    Pembayaran <strong>Bon / Tempo</strong> wajib memilih Pelanggan / Member terlebih dahulu di panel sebelah kanan.
+</div>
+@endif
+@elseif($paymentMethod === 'qris')
+@if($midtransConfigured)
+@if($midtransOrderId)
+<div @if($midtransStatus==='pending' ) wire:poll.3s="checkMidtransStatus" @endif class="p-3 rounded border border-indigo-200 dark:border-indigo-800 bg-zinc-50 dark:bg-zinc-800/60 text-center space-y-2.5">
+    <div class="flex items-center justify-between text-[11px] font-mono">
+        <span class="text-zinc-500">Order: <strong class="text-zinc-900 dark:text-zinc-100">{{ $midtransOrderId }}</strong></span>
+        <span class="px-1.5 py-0.5 rounded font-bold uppercase {{ $midtransStatus === 'pending' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-rose-100 text-rose-700' }}">
+            {{ $midtransStatus ?: 'pending' }}
+        </span>
+    </div>
 
-        <!-- Tombol Aksi Modal Pembayaran -->
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
-            <flux:button type="button" wire:click="closePaymentModal" variant="subtle" size="sm">
-                Batal (Esc)
-            </flux:button>
-            <flux:button
-                type="button"
-                wire:click="processTransaction"
-                variant="primary"
-                size="sm"
-                class="bg-emerald-600 hover:bg-emerald-700"
-                icon="check-circle"
-                :disabled="($paymentMethod === 'cash' && (float)$nominalBayar < $grandTotal) || ($paymentMethod === 'tempo' && (! $selectedCustomer || $selectedCustomer->limit_kredit <= 0 || $selectedCustomer->sisa_limit_kredit < $grandTotal))">
-                Simpan & Cetak Struk
-            </flux:button>
+    @if($midtransQrUrl)
+    <div class="inline-block p-2 bg-white rounded border border-zinc-200 mx-auto">
+        <img src="{{ $midtransQrUrl }}" alt="QRIS Midtrans" class="w-44 h-44 mx-auto object-contain" />
+    </div>
+    @endif
+
+    @if($midtransQrString)
+    <div x-data="{ copiedQr: false }" class="text-[11px]">
+        <button type="button" @click="navigator.clipboard.writeText(@js($midtransQrString)); copiedQr = true; setTimeout(() => copiedQr = false, 2000)" class="text-indigo-600 dark:text-indigo-400 hover:underline font-mono">
+            <span x-show="!copiedQr">Salin QR String (Untuk Simulator Midtrans)</span>
+            <span x-show="copiedQr" class="text-emerald-600 font-bold">QR String Tersalin!</span>
+        </button>
+    </div>
+    @endif
+
+    <div class="flex items-center justify-center gap-2 pt-1">
+        <flux:button type="button" wire:click="checkMidtransStatus" variant="primary" size="xs" icon="arrow-path">
+            Cek Status Bayar
+        </flux:button>
+        <flux:button type="button" wire:click="cancelMidtransQris" variant="subtle" size="xs">
+            Batalkan QRIS
+        </flux:button>
+    </div>
+</div>
+@else
+<div class="p-3 rounded border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/30 space-y-2.5 text-xs">
+    <div class="text-indigo-800 dark:text-indigo-200">
+        Klik tombol di bawah untuk membuat kode <strong>QRIS Dinamis Midtrans</strong> sebesar <strong class="font-mono">Rp {{ number_format($grandTotal, 0, ',', '.') }}</strong>, atau konfirmasi manual jika memakai QRIS statis.
+    </div>
+    <flux:button type="button" wire:click="generateMidtransQris" variant="primary" size="sm" icon="qr-code" class="w-full">
+        Buat QRIS Midtrans
+    </flux:button>
+</div>
+@endif
+@else
+<div class="p-3 rounded border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/30 text-xs text-indigo-800 dark:text-indigo-200 space-y-1">
+    <div>Konfirmasi pembayaran <strong>QRIS</strong> sebesar <strong class="font-mono">Rp {{ number_format($grandTotal, 0, ',', '.') }}</strong> secara manual.</div>
+    <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Tip: Isi <code>MIDTRANS_SERVER_KEY</code> di file <code>.env</code> untuk mengaktifkan QRIS Dinamis Midtrans Sandbox otomatis.</div>
+</div>
+@endif
+@else
+<div class="p-3 rounded border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/30 text-xs text-indigo-800 dark:text-indigo-200">
+    Pastikan pembayaran non-tunai (<strong>{{ strtoupper($paymentMethod) }}</strong>) sebesar <strong class="font-mono">Rp {{ number_format($grandTotal, 0, ',', '.') }}</strong> sudah masuk sebelum menyimpan transaksi.
+</div>
+@endif
+
+<!-- Tombol Aksi Modal Pembayaran -->
+<div class="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+    <flux:button type="button" wire:click="closePaymentModal" variant="subtle" size="sm">
+        Batal (Esc)
+    </flux:button>
+    <flux:button
+        type="button"
+        wire:click="processTransaction"
+        variant="primary"
+        size="sm"
+        class="bg-emerald-600 hover:bg-emerald-700"
+        icon="check-circle"
+        :disabled="! $activeShift || ($paymentMethod === 'cash' && ((float)$nominalBayar < $grandTotal || $kembalianMelebihiKas)) || ($paymentMethod === 'tempo' && (! $selectedCustomer || $selectedCustomer->limit_kredit <= 0 || $selectedCustomer->sisa_limit_kredit < $grandTotal))">
+        Simpan & Cetak Struk
+    </flux:button>
+</div>
+</flux:modal>
+
+<!-- MODAL CETAK STRUK PEMBAYARAN (Receipt Modal) -->
+<flux:modal wire:model="showReceiptModal" class="md:w-[440px] space-y-4">
+    <div class="no-print">
+        <div class="flex items-center gap-2">
+            <flux:icon name="printer" class="size-5 text-emerald-600 dark:text-emerald-400" />
+            <flux:heading size="lg">Struk Transaksi Selesai</flux:heading>
         </div>
-    </flux:modal>
+        <flux:subheading>Transaksi berhasil dibukukan. Struk kasir siap dicetak.</flux:subheading>
+    </div>
 
-    <!-- MODAL CETAK STRUK PEMBAYARAN (Receipt Modal) -->
-    <flux:modal wire:model="showReceiptModal" class="md:w-[440px] space-y-4">
-        <div class="no-print">
-            <div class="flex items-center gap-2">
-                <flux:icon name="printer" class="size-5 text-emerald-600 dark:text-emerald-400" />
-                <flux:heading size="lg">Struk Transaksi Selesai</flux:heading>
-            </div>
-            <flux:subheading>Transaksi berhasil dibukukan. Struk kasir siap dicetak.</flux:subheading>
+    @if($lastSale)
+    @php $storeProfile = \App\Models\StoreProfile::getProfile(); @endphp
+
+    @if($lastSale->is_dropship)
+    <div class="no-print flex items-center gap-2 p-1 bg-zinc-100 dark:bg-zinc-800 rounded text-xs">
+        <button type="button" wire:click="$set('receiptPrintMode', 'struk')" class="flex-1 py-1.5 px-2 rounded font-semibold transition {{ $receiptPrintMode === 'struk' ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm' : 'text-zinc-500' }}">
+            Struk Penjualan
+        </button>
+        <button type="button" wire:click="$set('receiptPrintMode', 'label')" class="flex-1 py-1.5 px-2 rounded font-semibold transition {{ $receiptPrintMode === 'label' ? 'bg-white dark:bg-zinc-900 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-zinc-500' }}">
+            Label Pengiriman Dropship
+        </button>
+    </div>
+    @endif
+
+    <!-- Area Preview / Cetak Struk (Thermal 58mm/80mm) -->
+    <div id="receipt-print-area" class="{{ $lastSale->is_dropship && $receiptPrintMode === 'label' ? 'hidden' : '' }} p-4 bg-white text-zinc-900 border border-dashed border-zinc-300 rounded shadow-inner font-mono text-xs leading-relaxed space-y-2">
+        <!-- Header Toko -->
+        <div class="text-center space-y-0.5 pb-2 border-b border-dashed border-zinc-400">
+            <div class="text-base font-bold tracking-wider">{{ $storeProfile->nama_toko }}</div>
+            @if($storeProfile->slogan)
+            <div class="text-[10px] text-zinc-600">{{ $storeProfile->slogan }}</div>
+            @endif
+            <div class="text-[10px] text-zinc-500">{{ $storeProfile->alamat }} {{ filled($storeProfile->telepon) ? '- Telp: '.$storeProfile->telepon : '' }}</div>
         </div>
 
-        @if($lastSale)
-        @php $storeProfile = \App\Models\StoreProfile::getProfile(); @endphp
-
-        @if($lastSale->is_dropship)
-        <div class="no-print flex items-center gap-2 p-1 bg-zinc-100 dark:bg-zinc-800 rounded text-xs">
-            <button type="button" wire:click="$set('receiptPrintMode', 'struk')" class="flex-1 py-1.5 px-2 rounded font-semibold transition {{ $receiptPrintMode === 'struk' ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm' : 'text-zinc-500' }}">
-                Struk Penjualan
-            </button>
-            <button type="button" wire:click="$set('receiptPrintMode', 'label')" class="flex-1 py-1.5 px-2 rounded font-semibold transition {{ $receiptPrintMode === 'label' ? 'bg-white dark:bg-zinc-900 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-zinc-500' }}">
-                Label Pengiriman Dropship
-            </button>
+        <!-- Info Transaksi -->
+        <div class="text-[11px] space-y-0.5 pb-1 border-b border-dashed border-zinc-300">
+            <div class="flex justify-between">
+                <span>No. Transaksi:</span>
+                <span class="font-bold">{{ $lastSale->no_transaksi }}</span>
+            </div>
+            <div class="flex justify-between">
+                <span>Waktu:</span>
+                <span>{{ $lastSale->waktu->format('d/m/Y H:i:s') }}</span>
+            </div>
+            <div class="flex justify-between">
+                <span>Kasir:</span>
+                <span>{{ $lastSale->nama_kasir_struk }}</span>
+            </div>
+            @if($lastSale->customer)
+            <div class="flex justify-between">
+                <span>Member:</span>
+                <span>{{ $lastSale->customer->nama }}</span>
+            </div>
+            @endif
         </div>
-        @endif
 
-        <!-- Area Preview / Cetak Struk (Thermal 58mm/80mm) -->
-        <div id="receipt-print-area" class="{{ $lastSale->is_dropship && $receiptPrintMode === 'label' ? 'hidden' : '' }} p-4 bg-white text-zinc-900 border border-dashed border-zinc-300 rounded shadow-inner font-mono text-xs leading-relaxed space-y-2">
-            <!-- Header Toko -->
-            <div class="text-center space-y-0.5 pb-2 border-b border-dashed border-zinc-400">
-                <div class="text-base font-bold tracking-wider">{{ $storeProfile->nama_toko }}</div>
-                @if($storeProfile->slogan)
-                <div class="text-[10px] text-zinc-600">{{ $storeProfile->slogan }}</div>
-                @endif
-                <div class="text-[10px] text-zinc-500">{{ $storeProfile->alamat }} {{ filled($storeProfile->telepon) ? '- Telp: '.$storeProfile->telepon : '' }}</div>
-            </div>
-
-            <!-- Info Transaksi -->
-            <div class="text-[11px] space-y-0.5 pb-1 border-b border-dashed border-zinc-300">
-                <div class="flex justify-between">
-                    <span>No. Transaksi:</span>
-                    <span class="font-bold">{{ $lastSale->no_transaksi }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span>Waktu:</span>
-                    <span>{{ $lastSale->waktu->format('d/m/Y H:i:s') }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span>Kasir:</span>
-                    <span>{{ $lastSale->nama_kasir_struk }}</span>
-                </div>
-                @if($lastSale->customer)
-                <div class="flex justify-between">
-                    <span>Member:</span>
-                    <span>{{ $lastSale->customer->nama }}</span>
-                </div>
-                @endif
-            </div>
-
-            <!-- Daftar Item Belanja -->
-            <div class="space-y-1.5 py-1 border-b border-dashed border-zinc-300">
-                @foreach($lastSale->items as $item)
-                <div>
-                    <div class="font-semibold">{{ $item->nama_produk }}</div>
-                    <div class="flex justify-between text-[11px] text-zinc-600">
-                        <span>{{ $item->qty }} x {{ number_format($item->harga_satuan, 0, ',', '.') }}</span>
-                        <span class="font-bold text-zinc-900">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</span>
-                    </div>
-                    @php
-                    $normalSubtotal = $item->qty * $item->harga_satuan;
-                    $hematItem = $normalSubtotal - $item->subtotal;
-                    @endphp
-                    @if($hematItem > 0)
-                    <div class="flex justify-between text-[10px] text-emerald-700 italic">
-                        <span>* Diskon item</span>
-                        <span>-Rp {{ number_format($hematItem, 0, ',', '.') }}</span>
-                    </div>
-                    @endif
-                </div>
-                @endforeach
-            </div>
-
-            <!-- Rincian Total, Bayar & Kembali -->
-            <div class="space-y-1 pt-1 pb-2 border-b border-dashed border-zinc-400 text-xs">
+        <!-- Daftar Item Belanja -->
+        <div class="space-y-1.5 py-1 border-b border-dashed border-zinc-300">
+            @foreach($lastSale->items as $item)
+            <div>
+                <div class="font-semibold">{{ $item->nama_produk }}</div>
                 <div class="flex justify-between text-[11px] text-zinc-600">
-                    <span>Total Item / Qty:</span>
-                    <span>{{ $lastSale->items->count() }} jenis ({{ $lastSale->items->sum('qty') }} pcs)</span>
+                    <span>{{ $item->qty }} x {{ number_format($item->harga_satuan, 0, ',', '.') }}</span>
+                    <span class="font-bold text-zinc-900">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</span>
                 </div>
-                @if($lastSale->potongan_poin > 0)
-                <div class="flex justify-between text-[11px]">
-                    <span>Tukar Poin ({{ $lastSale->poin_dipakai }} pts)</span>
-                    <span>- Rp {{ number_format($lastSale->potongan_poin, 0, ',', '.') }}</span>
-                </div>
-                @endif
-                <div class="flex justify-between font-bold text-sm">
-                    <span>TOTAL</span>
-                    <span>Rp {{ number_format($lastSale->total, 0, ',', '.') }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span>Bayar ({{ strtoupper($lastSale->metode_pembayaran ?? 'cash') }})</span>
-                    <span>Rp {{ number_format($lastSale->bayar, 0, ',', '.') }}</span>
-                </div>
-                @if($lastSale->status_pembayaran === 'piutang')
-                <div class="flex justify-between font-bold">
-                    <span>Sisa Bon / Piutang</span>
-                    <span>Rp {{ number_format($lastSale->sisa_piutang, 0, ',', '.') }}</span>
-                </div>
-                @else
-                <div class="flex justify-between font-bold">
-                    <span>Kembali</span>
-                    <span>Rp {{ number_format($lastSale->kembali, 0, ',', '.') }}</span>
-                </div>
-                @endif
-                @if($lastSale->poin_didapat > 0)
-                <div class="flex justify-between text-[10px] pt-1">
-                    <span>Poin Didapat:</span>
-                    <span>+{{ $lastSale->poin_didapat }} pts</span>
+                @php
+                $normalSubtotal = $item->qty * $item->harga_satuan;
+                $hematItem = $normalSubtotal - $item->subtotal;
+                @endphp
+                @if($hematItem > 0)
+                <div class="flex justify-between text-[10px] text-emerald-700 italic">
+                    <span>* Diskon item</span>
+                    <span>-Rp {{ number_format($hematItem, 0, ',', '.') }}</span>
                 </div>
                 @endif
             </div>
-
-            <!-- Footer Struk -->
-            <div class="text-center text-[10px] text-zinc-500 pt-2 space-y-0.5">
-                <div>*** TERIMA KASIH ATAS KUNJUNGAN ANDA ***</div>
-                <div>{{ $storeProfile->footer_struk ?: 'Barang yang sudah dibeli tidak dapat ditukar/dikembalikan' }}</div>
-            </div>
+            @endforeach
         </div>
 
-        @if($lastSale->is_dropship)
-        <!-- Area Preview / Cetak Label Pengiriman Dropship (Tanpa Identitas Toko & Tanpa Harga) -->
-        <div id="dropship-label-print-area" class="{{ $receiptPrintMode === 'label' ? '' : 'hidden' }} p-4 bg-white text-zinc-900 border-2 border-zinc-800 rounded font-mono text-xs leading-relaxed space-y-2">
-            <div class="text-center pb-2 border-b-2 border-zinc-800">
-                <div class="text-sm font-black uppercase tracking-wider">LABEL PENGIRIMAN DROPSHIP</div>
-                <div class="text-[11px] font-bold">Ref Order: {{ $lastSale->no_transaksi }}</div>
+        <!-- Rincian Total, Bayar & Kembali -->
+        <div class="space-y-1 pt-1 pb-2 border-b border-dashed border-zinc-400 text-xs">
+            <div class="flex justify-between text-[11px] text-zinc-600">
+                <span>Total Item / Qty:</span>
+                <span>{{ $lastSale->items->count() }} jenis ({{ $lastSale->items->sum('qty') }} pcs)</span>
             </div>
-            <div class="pb-2 border-b border-dashed border-zinc-400 space-y-0.5">
-                <div class="text-[10px] uppercase font-bold text-zinc-500">PENGIRIM (DROPSHIPPER):</div>
-                <div class="font-bold text-sm">{{ $lastSale->dropshipper?->nama ?? 'Dropshipper' }}</div>
-                @if($lastSale->dropshipper?->telepon)
-                <div class="text-[11px]">Telp: {{ $lastSale->dropshipper->telepon }}</div>
-                @endif
+            @if($lastSale->potongan_poin > 0)
+            <div class="flex justify-between text-[11px]">
+                <span>Tukar Poin ({{ $lastSale->poin_dipakai }} pts)</span>
+                <span>- Rp {{ number_format($lastSale->potongan_poin, 0, ',', '.') }}</span>
             </div>
-            <div class="pb-2 border-b border-dashed border-zinc-400 space-y-0.5">
-                <div class="text-[10px] uppercase font-bold text-zinc-500">KEPADA (PENERIMA):</div>
-                <div class="font-bold text-sm">{{ $lastSale->dropship_penerima_nama }}</div>
-                @if($lastSale->dropship_penerima_telepon)
-                <div class="text-[11px]">Telp: {{ $lastSale->dropship_penerima_telepon }}</div>
-                @endif
-                @if($lastSale->dropship_penerima_alamat)
-                <div class="text-[11px] whitespace-normal">{{ $lastSale->dropship_penerima_alamat }}</div>
-                @endif
+            @endif
+            <div class="flex justify-between font-bold text-sm">
+                <span>TOTAL</span>
+                <span>Rp {{ number_format($lastSale->total, 0, ',', '.') }}</span>
             </div>
-            <div class="space-y-1">
-                <div class="text-[10px] uppercase font-bold text-zinc-500">ISI PAKET ({{ $lastSale->items->sum('qty') }} PCS):</div>
-                @foreach($lastSale->items as $item)
-                <div class="flex justify-between text-[11px]">
-                    <span>{{ $item->nama_produk }}</span>
-                    <span class="font-bold">x{{ $item->qty }}</span>
-                </div>
-                @endforeach
+            <div class="flex justify-between">
+                <span>Bayar ({{ strtoupper($lastSale->metode_pembayaran ?? 'cash') }})</span>
+                <span>Rp {{ number_format($lastSale->bayar, 0, ',', '.') }}</span>
             </div>
-        </div>
-        @endif
-        @endif
-
-        <!-- Tombol Aksi Modal Struk -->
-        @php $defaultPaper = ($storeProfile ?? \App\Models\StoreProfile::getProfile())->ukuran_kertas ?? '80mm'; @endphp
-        <div class="no-print space-y-3 pt-2 border-t border-zinc-200 dark:border-zinc-800">
-            <div class="flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-400">
-                <span class="font-medium">Ukuran Kertas Thermal:</span>
-                <select id="pos-paper-size" class="text-xs bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded px-2.5 py-1 font-medium text-zinc-800 dark:text-zinc-200 focus:outline-none">
-                    <option value="80mm" @selected($defaultPaper === '80mm')>Thermal 80mm (Standar POS)</option>
-                    <option value="58mm" @selected($defaultPaper === '58mm')>Thermal 58mm (Mini POS)</option>
-                </select>
+            @if($lastSale->status_pembayaran === 'piutang')
+            <div class="flex justify-between font-bold">
+                <span>Sisa Bon / Piutang</span>
+                <span>Rp {{ number_format($lastSale->sisa_piutang, 0, ',', '.') }}</span>
             </div>
-            <div class="flex items-center justify-between gap-2">
-                <flux:button type="button" wire:click="closeReceiptModal" variant="subtle" size="sm" icon="arrow-path">
-                    Transaksi Baru
-                </flux:button>
-                <div class="flex items-center gap-2">
-                    @if($lastSale?->is_dropship)
-                    <flux:button
-                        type="button"
-                        onclick="const s = document.getElementById('pos-paper-size')?.value || '{{ $defaultPaper }}'; window.printThermalReceipt('dropship-label-print-area', s);"
-                        variant="subtle"
-                        size="sm"
-                        icon="truck">
-                        Cetak Label Dropship
-                    </flux:button>
-                    @endif
-                    <flux:button
-                        type="button"
-                        onclick="const s = document.getElementById('pos-paper-size')?.value || '{{ $defaultPaper }}'; window.printThermalReceipt('receipt-print-area', s);"
-                        variant="primary"
-                        size="sm"
-                        class="bg-emerald-600 hover:bg-emerald-700"
-                        icon="printer">
-                        Cetak Struk Sekarang
-                    </flux:button>
-                </div>
+            @else
+            <div class="flex justify-between font-bold">
+                <span>Kembali</span>
+                <span>Rp {{ number_format($lastSale->kembali, 0, ',', '.') }}</span>
             </div>
-        </div>
-    </flux:modal>
-
-    <!-- MODAL PENCARIAN MANUAL PRODUK (Search Modal F2) -->
-    <flux:modal wire:model="showSearchModal" class="md:w-[640px] space-y-3">
-        <div>
-            <div class="flex items-center gap-2">
-                <flux:icon name="magnifying-glass" class="size-5 text-zinc-700 dark:text-zinc-300" />
-                <flux:heading size="lg">Cari Produk Manual [F2]</flux:heading>
+            @endif
+            @if($lastSale->poin_didapat > 0)
+            <div class="flex justify-between text-[10px] pt-1">
+                <span>Poin Didapat:</span>
+                <span>+{{ $lastSale->poin_didapat }} pts</span>
             </div>
-            <flux:subheading>Gunakan jika barcode fisik barang rusak, kusam, atau tidak terbaca scanner.</flux:subheading>
+            @endif
         </div>
 
-        <div>
-            <flux:input
-                wire:model.live.debounce.250ms="searchKeyword"
-                placeholder="Ketik nama produk atau kode barcode..."
-                icon="magnifying-glass"
-                autofocus />
-        </div>
-
-        <!-- Hasil Pencarian -->
-        <div class="max-h-72 overflow-y-auto divide-y divide-zinc-200 dark:divide-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded">
-            @forelse($searchResults as $prod)
-            <div class="p-2.5 flex items-center justify-between hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition">
-                <div>
-                    <div class="font-semibold text-zinc-900 dark:text-zinc-100 text-xs">
-                        {{ $prod->nama }}
-                    </div>
-                    <div class="flex items-center gap-2 text-[11px] text-zinc-500 font-mono">
-                        <span>{{ $prod->kode_produk }}</span>
-                        <span>&bull;</span>
-                        <span>{{ $prod->satuan }}</span>
-                        <span>&bull;</span>
-                        <span class="{{ $prod->stok > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500' }}">
-                            Stok: {{ $prod->stok }}
-                        </span>
-                    </div>
-                </div>
-                <div class="flex items-center gap-3">
-                    <span class="font-bold text-xs text-zinc-900 dark:text-zinc-100 font-mono">
-                        Rp {{ number_format($prod->harga_retail, 0, ',', '.') }}
-                    </span>
-                    <button
-                        type="button"
-                        wire:click="selectProduct('{{ $prod->id }}')"
-                        @disabled($prod->stok <= 0)
-                            class="px-2.5 py-1 rounded text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 transition">
-                            Pilih
-                    </button>
-                </div>
-            </div>
-            @empty
-            <div class="py-6 text-center text-xs text-zinc-400">
-                @if(empty($searchKeyword))
-                Ketik nama barang atau kode produk di kolom pencarian.
-                @else
-                Tidak ditemukan produk dengan kata kunci "<strong>{{ $searchKeyword }}</strong>".
-                @endif
-            </div>
-            @endforelse
-        </div>
-
-        <div class="flex justify-end pt-1">
-            <flux:button type="button" wire:click="closeSearchModal" variant="subtle" size="sm">
-                Tutup (Esc)
-            </flux:button>
-        </div>
-    </flux:modal>
-
-    <!-- MODAL PANDUAN SCANNER KAMERA HP (Barcode to PC) -->
-    <div
-        x-show="showGuide"
-        x-cloak
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-        @keydown.window.escape="showGuide = false">
-        <div class="bg-white dark:bg-zinc-900 rounded-lg border border-zinc-200 dark:border-zinc-800 max-w-md w-full p-5 space-y-4 shadow-xl">
-            <div class="flex items-center justify-between pb-2 border-b border-zinc-200 dark:border-zinc-800">
-                <div class="flex items-center gap-2">
-                    <flux:icon name="device-phone-mobile" class="size-5 text-emerald-600 dark:text-emerald-400" />
-                    <h3 class="font-bold text-sm text-zinc-900 dark:text-zinc-100">Panduan Kamera HP (Barcode to PC)</h3>
-                </div>
-                <button type="button" @click="showGuide = false" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 text-lg font-bold">&times;</button>
-            </div>
-
-            <div class="text-xs text-zinc-600 dark:text-zinc-300 space-y-2 leading-relaxed">
-                <p>
-                    1. Pastikan HP dan PC kasir terhubung pada <strong>jaringan Wi-Fi yang sama</strong>.
-                </p>
-                <p>
-                    2. Buka aplikasi <strong>Barcode to PC</strong> di Android / iOS.
-                </p>
-                <p>
-                    3. Arahkan kamera HP ke barcode barang. Hasil scan otomatis dikirim ke kolom pemindai kasir ini dan menekan Enter.
-                </p>
-                <p class="text-zinc-400 text-[11px] pt-1 border-t border-zinc-100 dark:border-zinc-800">
-                    *Mendukung juga scanner fisik USB/Bluetooth atau pencarian manual <strong>[F2]</strong>.
-                </p>
-            </div>
-
-            <div class="flex justify-end">
-                <button type="button" @click="showGuide = false" class="px-3.5 py-1.5 rounded text-xs font-semibold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 transition">
-                    Mengerti & Tutup
-                </button>
-            </div>
+        <!-- Footer Struk -->
+        <div class="text-center text-[10px] text-zinc-500 pt-2 space-y-0.5">
+            <div>*** TERIMA KASIH ATAS KUNJUNGAN ANDA ***</div>
+            <div>{{ $storeProfile->footer_struk ?: 'Barang yang sudah dibeli tidak dapat ditukar/dikembalikan' }}</div>
         </div>
     </div>
 
-    <!-- MODAL BUKA SHIFT KASIR -->
-    <flux:modal wire:model="showOpenShiftModal" class="md:w-[460px] space-y-4">
-        <div>
-            <div class="flex items-center gap-2">
-                <flux:icon name="lock-open" class="size-5 text-zinc-800 dark:text-zinc-200" />
-                <flux:heading size="lg">Buka Shift Kasir Baru</flux:heading>
-            </div>
-            <flux:subheading>Tetapkan modal awal uang tunai di laci kasir sebelum melayani transaksi.</flux:subheading>
+    @if($lastSale->is_dropship)
+    <!-- Area Preview / Cetak Label Pengiriman Dropship (Tanpa Identitas Toko & Tanpa Harga) -->
+    <div id="dropship-label-print-area" class="{{ $receiptPrintMode === 'label' ? '' : 'hidden' }} p-4 bg-white text-zinc-900 border-2 border-zinc-800 rounded font-mono text-xs leading-relaxed space-y-2">
+        <div class="text-center pb-2 border-b-2 border-zinc-800">
+            <div class="text-sm font-black uppercase tracking-wider">LABEL PENGIRIMAN DROPSHIP</div>
+            <div class="text-[11px] font-bold">Ref Order: {{ $lastSale->no_transaksi }}</div>
         </div>
-
-        <div class="space-y-3">
-            @if($activeEmployees->isNotEmpty())
-            <div class="space-y-1">
-                <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                    Pilih dari Master Karyawan (Opsional):
-                </label>
-                <select wire:model.live="selectedShiftEmployeeId" class="w-full py-2 px-3 text-xs font-medium rounded border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100">
-                    <option value="">-- Input Nama Manual --</option>
-                    @foreach($activeEmployees as $emp)
-                    <option value="{{ $emp->id }}">{{ $emp->nama }} ({{ $emp->jabatan?->nama_jabatan ?? 'Staff' }})</option>
-                    @endforeach
-                </select>
-            </div>
+        <div class="pb-2 border-b border-dashed border-zinc-400 space-y-0.5">
+            <div class="text-[10px] uppercase font-bold text-zinc-500">PENGIRIM (DROPSHIPPER):</div>
+            <div class="font-bold text-sm">{{ $lastSale->dropshipper?->nama ?? 'Dropshipper' }}</div>
+            @if($lastSale->dropshipper?->telepon)
+            <div class="text-[11px]">Telp: {{ $lastSale->dropshipper->telepon }}</div>
             @endif
-
-            <div class="space-y-1">
-                <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                    Nama Pegawai / Kasir Bertugas: <span class="text-rose-500">*</span>
-                </label>
-                <input
-                    type="text"
-                    wire:model="namaPetugasInput"
-                    placeholder="Contoh: Rina, Budi, Andi..."
-                    class="w-full py-2 px-3 text-sm font-semibold rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100"
-                    autofocus>
-                @error('namaPetugasInput')
-                    <p class="text-[11px] text-rose-600 dark:text-rose-400 font-medium">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div class="space-y-1">
-                <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Pilihan Cepat Modal Awal:</label>
-                <div class="grid grid-cols-4 gap-1.5 font-mono">
-                    <button
-                        type="button"
-                        wire:click="setSaldoAwalPreset(50000)"
-                        class="py-1.5 px-2 rounded border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200 transition">
-                        50rb
-                    </button>
-                    <button
-                        type="button"
-                        wire:click="setSaldoAwalPreset(100000)"
-                        class="py-1.5 px-2 rounded border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200 transition">
-                        100rb
-                    </button>
-                    <button
-                        type="button"
-                        wire:click="setSaldoAwalPreset(200000)"
-                        class="py-1.5 px-2 rounded border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200 transition">
-                        200rb
-                    </button>
-                    <button
-                        type="button"
-                        wire:click="setSaldoAwalPreset(500000)"
-                        class="py-1.5 px-2 rounded border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200 transition">
-                        500rb
-                    </button>
-                </div>
-            </div>
-
-            <div class="space-y-1">
-                <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Nominal Modal Awal Laci (Rp):</label>
-                <div class="relative">
-                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center font-bold text-zinc-400 font-mono text-sm">Rp</span>
-                    <input
-                        type="number"
-                        wire:model="saldoAwalInput"
-                        min="0"
-                        step="1000"
-                        class="w-full py-2.5 pl-10 pr-4 text-xl font-mono font-bold rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100"
-                        placeholder="0">
-                </div>
-            </div>
-
-            <div class="space-y-1">
-                <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Catatan Pembukaan (Opsional):</label>
-                <input
-                    type="text"
-                    wire:model="catatanShift"
-                    placeholder="Contoh: Shift pagi kasir A"
-                    class="w-full py-1.5 px-3 text-xs rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">
-            </div>
         </div>
-
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
-            <flux:button type="button" wire:click="$set('showOpenShiftModal', false)" variant="subtle">
-                Batal
-            </flux:button>
-            <flux:button type="button" wire:click="openShift" variant="primary">
-                Buka Shift Sekarang
-            </flux:button>
-        </div>
-    </flux:modal>
-
-    <!-- MODAL TUTUP SHIFT & SETTLEMENT KASIR -->
-    <flux:modal wire:model="showCloseShiftModal" class="md:w-[500px] space-y-4">
-        <div>
-            <div class="flex items-center gap-2">
-                <flux:icon name="arrow-right-start-on-rectangle" class="size-5 text-rose-600 dark:text-rose-400" />
-                <flux:heading size="lg">Tutup Shift & Rekapitulasi Kasir</flux:heading>
-            </div>
-            <flux:subheading>Hitung uang fisik di laci kasir dan bandingkan dengan perhitungan sistem.</flux:subheading>
-        </div>
-
-        <!-- Rekapitulasi Perhitungan Sistem Kasir -->
-        <div class="p-3.5 rounded bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 space-y-2 text-xs font-mono">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 pb-1 border-b border-zinc-200 dark:border-zinc-700">
-                Data Perhitungan Sistem
-            </div>
-            <div class="flex justify-between text-zinc-600 dark:text-zinc-400">
-                <span>Modal Awal Laci:</span>
-                <span class="font-bold text-zinc-800 dark:text-zinc-200">Rp {{ number_format($saldoAwal, 0, ',', '.') }}</span>
-            </div>
-            <div class="flex justify-between text-zinc-600 dark:text-zinc-400">
-                <span>Total Penjualan Tunai:</span>
-                <span class="font-bold text-emerald-600 dark:text-emerald-400">+ Rp {{ number_format($totalPenjualanShift, 0, ',', '.') }}</span>
-            </div>
-            @if($totalPengeluaranShift > 0)
-            <div class="flex justify-between text-zinc-600 dark:text-zinc-400">
-                <span>Total Pengeluaran Kas:</span>
-                <span class="font-bold text-rose-600 dark:text-rose-400">- Rp {{ number_format($totalPengeluaranShift, 0, ',', '.') }}</span>
-            </div>
+        <div class="pb-2 border-b border-dashed border-zinc-400 space-y-0.5">
+            <div class="text-[10px] uppercase font-bold text-zinc-500">KEPADA (PENERIMA):</div>
+            <div class="font-bold text-sm">{{ $lastSale->dropship_penerima_nama }}</div>
+            @if($lastSale->dropship_penerima_telepon)
+            <div class="text-[11px]">Telp: {{ $lastSale->dropship_penerima_telepon }}</div>
             @endif
-            <div class="pt-2 border-t border-dashed border-zinc-300 dark:border-zinc-600 flex justify-between items-baseline font-bold text-sm">
-                <span class="text-zinc-800 dark:text-zinc-200">Kas Seharusnya di Laci:</span>
-                <span class="text-zinc-900 dark:text-zinc-100 font-black">Rp {{ number_format($saldoKasSaatIni, 0, ',', '.') }}</span>
-            </div>
+            @if($lastSale->dropship_penerima_alamat)
+            <div class="text-[11px] whitespace-normal">{{ $lastSale->dropship_penerima_alamat }}</div>
+            @endif
         </div>
-
-        <!-- Input Fisik Laci Kasir -->
-        <div class="space-y-3">
-            <div class="space-y-1">
-                <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Total Uang Fisik di Laci Kasir (Rp):</label>
-                <div class="relative">
-                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center font-bold text-zinc-400 font-mono text-sm">Rp</span>
-                    <input
-                        type="number"
-                        wire:model.live="saldoFisikInput"
-                        min="0"
-                        step="1000"
-                        class="w-full py-2.5 pl-10 pr-4 text-xl font-mono font-bold rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100"
-                        placeholder="0"
-                        autofocus>
-                </div>
+        <div class="space-y-1">
+            <div class="text-[10px] uppercase font-bold text-zinc-500">ISI PAKET ({{ $lastSale->items->sum('qty') }} PCS):</div>
+            @foreach($lastSale->items as $item)
+            <div class="flex justify-between text-[11px]">
+                <span>{{ $item->nama_produk }}</span>
+                <span class="font-bold">x{{ $item->qty }}</span>
             </div>
-
-            @php
-            $diffKas = (float) $saldoFisikInput - (float) $saldoKasSaatIni;
-            @endphp
-
-            <!-- Status Selisih Kas -->
-            <div class="p-3 rounded border font-mono text-xs flex items-center justify-between {{ $diffKas == 0 ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300' : ($diffKas > 0 ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-300 dark:border-blue-800 text-blue-800 dark:text-blue-300' : 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-300') }}">
-                <div>
-                    <span class="font-bold">STATUS REKONSILIASI:</span>
-                    <div class="text-[11px]">
-                        @if($diffKas == 0)
-                        Uang Pas / Seimbang
-                        @elseif($diffKas > 0)
-                        Surplus / Uang Fisik Lebih
-                        @else
-                        Defisit / Uang Fisik Kurang
-                        @endif
-                    </div>
-                </div>
-                <div class="text-right">
-                    <div class="text-[10px] uppercase tracking-wider">Selisih Kas</div>
-                    <div class="text-base font-black">
-                        {{ $diffKas > 0 ? '+' : '' }}Rp {{ number_format($diffKas, 0, ',', '.') }}
-                    </div>
-                </div>
-            </div>
-
-            <div class="space-y-1">
-                <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Catatan Penutupan / Keterangan Selisih (Opsional):</label>
-                <input
-                    type="text"
-                    wire:model="catatanShift"
-                    placeholder="Contoh: Selisih uang receh pecahan 500"
-                    class="w-full py-1.5 px-3 text-xs rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">
-            </div>
+            @endforeach
         </div>
+    </div>
+    @endif
+    @endif
 
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
-            <flux:button type="button" wire:click="$set('showCloseShiftModal', false)" variant="subtle">
-                Batal
+    <!-- Tombol Aksi Modal Struk -->
+    @php $defaultPaper = ($storeProfile ?? \App\Models\StoreProfile::getProfile())->ukuran_kertas ?? '80mm'; @endphp
+    <div class="no-print space-y-3 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+        <div class="flex items-center justify-between text-xs text-zinc-600 dark:text-zinc-400">
+            <span class="font-medium">Ukuran Kertas Thermal:</span>
+            <select id="pos-paper-size" class="text-xs bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded px-2.5 py-1 font-medium text-zinc-800 dark:text-zinc-200 focus:outline-none">
+                <option value="80mm" @selected($defaultPaper==='80mm' )>Thermal 80mm (Standar POS)</option>
+                <option value="58mm" @selected($defaultPaper==='58mm' )>Thermal 58mm (Mini POS)</option>
+            </select>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+            <flux:button type="button" wire:click="closeReceiptModal" variant="subtle" size="sm" icon="arrow-path">
+                Transaksi Baru
             </flux:button>
-            <flux:button type="button" wire:click="closeShift" variant="danger">
-                Konfirmasi Tutup Shift & Cetak Rekap
-            </flux:button>
-        </div>
-    </flux:modal>
-
-    <!-- MODAL CETAK STRUK REKAPITULASI SHIFT KASIR -->
-    <flux:modal wire:model="showShiftReceiptModal" class="md:w-[460px] space-y-4">
-        <div class="no-print">
             <div class="flex items-center gap-2">
-                <flux:icon name="printer" class="size-5 text-zinc-800 dark:text-zinc-200" />
-                <flux:heading size="lg">Rekapitulasi Penutupan Shift</flux:heading>
-            </div>
-            <flux:subheading>Shift kasir telah berhasil ditutup. Struk settlement laci kasir siap dicetak.</flux:subheading>
-        </div>
-
-        @if($lastClosedShift)
-        @php $storeProfile = \App\Models\StoreProfile::getProfile(); @endphp
-        <!-- Area Preview & Cetak Struk Rekap Shift Kasir (Thermal 58mm/80mm) -->
-        <div id="shift-receipt-print-area" class="p-4 bg-white text-zinc-900 border border-dashed border-zinc-300 rounded shadow-inner font-mono text-xs leading-relaxed space-y-2">
-            <!-- Header Toko -->
-            <div class="text-center space-y-0.5 pb-2 border-b border-dashed border-zinc-400">
-                <div class="text-base font-bold tracking-wider">{{ $storeProfile->nama_toko }}</div>
-                <div class="text-[10px] text-zinc-600">REKAPITULASI SHIFT KASIR</div>
-                <div class="text-[10px] text-zinc-500">{{ now()->translatedFormat('d F Y H:i') }}</div>
-            </div>
-
-            <!-- Detail Shift -->
-            <div class="text-[11px] space-y-0.5 pb-1 border-b border-dashed border-zinc-300">
-                <div class="flex justify-between">
-                    <span>ID Shift:</span>
-                    <span class="font-bold">#{{ $lastClosedShift->id }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span>Kasir:</span>
-                    <span class="font-bold">{{ $lastClosedShift->nama_petugas_display }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span>Waktu Buka:</span>
-                    <span>{{ $lastClosedShift->waktu_buka?->format('d/m/Y H:i') }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span>Waktu Tutup:</span>
-                    <span>{{ $lastClosedShift->waktu_tutup?->format('d/m/Y H:i') }}</span>
-                </div>
-            </div>
-
-            <!-- Rincian Aliran Kas Laci -->
-            <div class="space-y-1 py-1 border-b border-dashed border-zinc-300 text-xs">
-                <div class="flex justify-between">
-                    <span>Modal Awal:</span>
-                    <span>Rp {{ number_format($lastClosedShift->saldo_awal, 0, ',', '.') }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span>Total Penjualan:</span>
-                    <span>Rp {{ number_format($lastClosedShift->total_penjualan, 0, ',', '.') }}</span>
-                </div>
-                <div class="flex justify-between">
-                    <span>Total Pengeluaran:</span>
-                    <span>Rp {{ number_format($lastClosedShift->total_pengeluaran, 0, ',', '.') }}</span>
-                </div>
-                <div class="pt-1 border-t border-dashed border-zinc-200 flex justify-between font-bold">
-                    <span>Kas Seharusnya:</span>
-                    <span>Rp {{ number_format($lastClosedShift->saldo_akhir_sistem, 0, ',', '.') }}</span>
-                </div>
-            </div>
-
-            <!-- Hasil Fisik & Selisih -->
-            <div class="space-y-1 py-1 border-b border-dashed border-zinc-400 text-xs">
-                <div class="flex justify-between font-bold">
-                    <span>Uang Fisik di Laci:</span>
-                    <span>Rp {{ number_format($lastClosedShift->saldo_akhir_fisik, 0, ',', '.') }}</span>
-                </div>
-                <div class="flex justify-between font-bold">
-                    <span>Selisih (Fisik - Kas):</span>
-                    <span>{{ $lastClosedShift->selisih > 0 ? '+' : '' }}Rp {{ number_format($lastClosedShift->selisih, 0, ',', '.') }}</span>
-                </div>
-                <div class="flex justify-between text-[11px]">
-                    <span>Status Rekonsiliasi:</span>
-                    <span class="font-bold uppercase">{{ $lastClosedShift->status_selisih }}</span>
-                </div>
-                @if($lastClosedShift->catatan)
-                <div class="text-[10px] text-zinc-600 pt-1">
-                    <span>Catatan: {{ $lastClosedShift->catatan }}</span>
-                </div>
+                @if($lastSale?->is_dropship)
+                <flux:button
+                    type="button"
+                    onclick="const s = document.getElementById('pos-paper-size')?.value || '{{ $defaultPaper }}'; window.printThermalReceipt('dropship-label-print-area', s);"
+                    variant="subtle"
+                    size="sm"
+                    icon="truck">
+                    Cetak Label Dropship
+                </flux:button>
                 @endif
+                <flux:button
+                    type="button"
+                    onclick="const s = document.getElementById('pos-paper-size')?.value || '{{ $defaultPaper }}'; window.printThermalReceipt('receipt-print-area', s);"
+                    variant="primary"
+                    size="sm"
+                    class="bg-emerald-600 hover:bg-emerald-700"
+                    icon="printer">
+                    Cetak Struk Sekarang
+                </flux:button>
             </div>
+        </div>
+    </div>
+</flux:modal>
 
-            <!-- Lembar Tanda Tangan Kasir & Supervisor -->
-            <div class="pt-3 pb-1 grid grid-cols-2 text-center text-[10px] text-zinc-600">
-                <div class="space-y-8">
-                    <div>Kasir Yang Menyerahkan</div>
-                    <div class="font-bold underline">{{ $lastClosedShift->nama_petugas_display }}</div>
-                </div>
-                <div class="space-y-8">
-                    <div>Supervisor / Finance</div>
-                    <div class="font-bold">( .................... )</div>
-                </div>
-            </div>
+<!-- MODAL PENCARIAN MANUAL PRODUK (Search Modal F2) -->
+<flux:modal wire:model="showSearchModal" class="md:w-[640px] space-y-3">
+    <div>
+        <div class="flex items-center gap-2">
+            <flux:icon name="magnifying-glass" class="size-5 text-zinc-700 dark:text-zinc-300" />
+            <flux:heading size="lg">Cari Produk Manual [F2]</flux:heading>
+        </div>
+        <flux:subheading>Gunakan jika barcode fisik barang rusak, kusam, atau tidak terbaca scanner.</flux:subheading>
+    </div>
 
-            <!-- Footer Struk Rekap -->
-            <div class="text-center text-[10px] text-zinc-500 pt-2 border-t border-dashed border-zinc-300">
-                <div>*** DOKUMEN SETTLEMENT LACI KASIR RESMI ***</div>
+    <div>
+        <flux:input
+            wire:model.live.debounce.250ms="searchKeyword"
+            placeholder="Ketik nama produk atau kode barcode..."
+            icon="magnifying-glass"
+            autofocus />
+    </div>
+
+    <!-- Hasil Pencarian -->
+    <div class="max-h-72 overflow-y-auto divide-y divide-zinc-200 dark:divide-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded">
+        @forelse($searchResults as $prod)
+        <div class="p-2.5 flex items-center justify-between hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition">
+            <div>
+                <div class="font-semibold text-zinc-900 dark:text-zinc-100 text-xs">
+                    {{ $prod->nama }}
+                </div>
+                <div class="flex items-center gap-2 text-[11px] text-zinc-500 font-mono">
+                    <span>{{ $prod->kode_produk }}</span>
+                    <span>&bull;</span>
+                    <span>{{ $prod->satuan }}</span>
+                    <span>&bull;</span>
+                    <span class="{{ $prod->stok > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500' }}">
+                        Stok: {{ $prod->stok }}
+                    </span>
+                </div>
             </div>
+            <div class="flex items-center gap-3">
+                <span class="font-bold text-xs text-zinc-900 dark:text-zinc-100 font-mono">
+                    Rp {{ number_format($prod->harga_retail, 0, ',', '.') }}
+                </span>
+                <button
+                    type="button"
+                    wire:click="selectProduct('{{ $prod->id }}')"
+                    @disabled($prod->stok <= 0)
+                        class="px-2.5 py-1 rounded text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 transition">
+                        Pilih
+                </button>
+            </div>
+        </div>
+        @empty
+        <div class="py-6 text-center text-xs text-zinc-400">
+            @if(empty($searchKeyword))
+            Ketik nama barang atau kode produk di kolom pencarian.
+            @else
+            Tidak ditemukan produk dengan kata kunci "<strong>{{ $searchKeyword }}</strong>".
+            @endif
+        </div>
+        @endforelse
+    </div>
+
+    <div class="flex justify-end pt-1">
+        <flux:button type="button" wire:click="closeSearchModal" variant="subtle" size="sm">
+            Tutup (Esc)
+        </flux:button>
+    </div>
+</flux:modal>
+
+<!-- MODAL PANDUAN SCANNER KAMERA HP (Barcode to PC) -->
+<div
+    x-show="showGuide"
+    x-cloak
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    @keydown.window.escape="showGuide = false">
+    <div class="bg-white dark:bg-zinc-900 rounded-lg border border-zinc-200 dark:border-zinc-800 max-w-md w-full p-5 space-y-4 shadow-xl">
+        <div class="flex items-center justify-between pb-2 border-b border-zinc-200 dark:border-zinc-800">
+            <div class="flex items-center gap-2">
+                <flux:icon name="device-phone-mobile" class="size-5 text-emerald-600 dark:text-emerald-400" />
+                <h3 class="font-bold text-sm text-zinc-900 dark:text-zinc-100">Panduan Kamera HP (Barcode to PC)</h3>
+            </div>
+            <button type="button" @click="showGuide = false" class="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 text-lg font-bold">&times;</button>
+        </div>
+
+        <div class="text-xs text-zinc-600 dark:text-zinc-300 space-y-2 leading-relaxed">
+            <p>
+                1. Pastikan HP dan PC kasir terhubung pada <strong>jaringan Wi-Fi yang sama</strong>.
+            </p>
+            <p>
+                2. Buka aplikasi <strong>Barcode to PC</strong> di Android / iOS.
+            </p>
+            <p>
+                3. Arahkan kamera HP ke barcode barang. Hasil scan otomatis dikirim ke kolom pemindai kasir ini dan menekan Enter.
+            </p>
+            <p class="text-zinc-400 text-[11px] pt-1 border-t border-zinc-100 dark:border-zinc-800">
+                *Mendukung juga scanner fisik USB/Bluetooth atau pencarian manual <strong>[F2]</strong>.
+            </p>
+        </div>
+
+        <div class="flex justify-end">
+            <button type="button" @click="showGuide = false" class="px-3.5 py-1.5 rounded text-xs font-semibold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 transition">
+                Mengerti & Tutup
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL BUKA SHIFT KASIR -->
+<flux:modal wire:model="showOpenShiftModal" class="md:w-[460px] space-y-4">
+    <div>
+        <div class="flex items-center gap-2">
+            <flux:icon name="lock-open" class="size-5 text-zinc-800 dark:text-zinc-200" />
+            <flux:heading size="lg">Buka Shift Kasir Baru</flux:heading>
+        </div>
+        <flux:subheading>Tetapkan modal awal uang tunai di laci kasir sebelum melayani transaksi.</flux:subheading>
+    </div>
+
+    <div class="space-y-3">
+        @if($activeEmployees->isNotEmpty())
+        <div class="space-y-1">
+            <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                Pilih dari Master Karyawan (Opsional):
+            </label>
+            <select wire:model.live="selectedShiftEmployeeId" class="w-full py-2 px-3 text-xs font-medium rounded border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100">
+                <option value="">-- Input Nama Manual --</option>
+                @foreach($activeEmployees as $emp)
+                <option value="{{ $emp->id }}">{{ $emp->nama }} ({{ $emp->jabatan?->nama_jabatan ?? 'Staff' }})</option>
+                @endforeach
+            </select>
         </div>
         @endif
 
-        <!-- Tombol Aksi Modal Rekap Shift -->
-        @php $shiftPaper = ($storeProfile ?? \App\Models\StoreProfile::getProfile())->ukuran_kertas ?? '80mm'; @endphp
-        <div class="no-print flex items-center justify-between pt-2 border-t border-zinc-200 dark:border-zinc-800">
-            <flux:button type="button" wire:click="closeShiftReceiptModal" variant="subtle">
-                Selesai & Buka Shift Baru
-            </flux:button>
-            <flux:button type="button" onclick="window.printThermalReceipt('shift-receipt-print-area', '{{ $shiftPaper }}')" variant="primary" class="gap-1.5">
-                <flux:icon name="printer" class="size-4" />
-                <span>Cetak Rekap Struk</span>
-            </flux:button>
+        <div class="space-y-1">
+            <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                Nama Pegawai / Kasir Bertugas: <span class="text-rose-500">*</span>
+            </label>
+            <input
+                type="text"
+                wire:model="namaPetugasInput"
+                placeholder="Contoh: Rina, Budi, Andi..."
+                class="w-full py-2 px-3 text-sm font-semibold rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100"
+                autofocus>
+            @error('namaPetugasInput')
+            <p class="text-[11px] text-rose-600 dark:text-rose-400 font-medium">{{ $message }}</p>
+            @enderror
         </div>
-    </flux:modal>
+
+        <div class="space-y-1">
+            <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Pilihan Cepat Modal Awal:</label>
+            <div class="grid grid-cols-4 gap-1.5 font-mono">
+                <button
+                    type="button"
+                    wire:click="setSaldoAwalPreset(50000)"
+                    class="py-1.5 px-2 rounded border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200 transition">
+                    50rb
+                </button>
+                <button
+                    type="button"
+                    wire:click="setSaldoAwalPreset(100000)"
+                    class="py-1.5 px-2 rounded border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200 transition">
+                    100rb
+                </button>
+                <button
+                    type="button"
+                    wire:click="setSaldoAwalPreset(200000)"
+                    class="py-1.5 px-2 rounded border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200 transition">
+                    200rb
+                </button>
+                <button
+                    type="button"
+                    wire:click="setSaldoAwalPreset(500000)"
+                    class="py-1.5 px-2 rounded border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200 transition">
+                    500rb
+                </button>
+            </div>
+        </div>
+
+        <div class="space-y-1">
+            <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Nominal Modal Awal Laci (Rp):</label>
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center font-bold text-zinc-400 font-mono text-sm">Rp</span>
+                <input
+                    type="number"
+                    wire:model="saldoAwalInput"
+                    min="0"
+                    step="1000"
+                    class="w-full py-2.5 pl-10 pr-4 text-xl font-mono font-bold rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100"
+                    placeholder="0">
+            </div>
+        </div>
+
+        <div class="space-y-1">
+            <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Catatan Pembukaan (Opsional):</label>
+            <input
+                type="text"
+                wire:model="catatanShift"
+                placeholder="Contoh: Shift pagi kasir A"
+                class="w-full py-1.5 px-3 text-xs rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">
+        </div>
+    </div>
+
+    <div class="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+        <flux:button type="button" wire:click="$set('showOpenShiftModal', false)" variant="subtle">
+            Batal
+        </flux:button>
+        <flux:button type="button" wire:click="openShift" variant="primary">
+            Buka Shift Sekarang
+        </flux:button>
+    </div>
+</flux:modal>
+
+<!-- MODAL TUTUP SHIFT & SETTLEMENT KASIR -->
+<flux:modal wire:model="showCloseShiftModal" class="md:w-[500px] space-y-4">
+    <div>
+        <div class="flex items-center gap-2">
+            <flux:icon name="arrow-right-start-on-rectangle" class="size-5 text-rose-600 dark:text-rose-400" />
+            <flux:heading size="lg">Tutup Shift & Rekapitulasi Kasir</flux:heading>
+        </div>
+        <flux:subheading>Hitung uang fisik di laci kasir dan bandingkan dengan perhitungan sistem.</flux:subheading>
+    </div>
+
+    <!-- Rekapitulasi Perhitungan Sistem Kasir -->
+    <div class="p-3.5 rounded bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 space-y-2 text-xs font-mono">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 pb-1 border-b border-zinc-200 dark:border-zinc-700">
+            Data Perhitungan Sistem
+        </div>
+        <div class="flex justify-between text-zinc-600 dark:text-zinc-400">
+            <span>Modal Awal Laci:</span>
+            <span class="font-bold text-zinc-800 dark:text-zinc-200">Rp {{ number_format($saldoAwal, 0, ',', '.') }}</span>
+        </div>
+        <div class="flex justify-between text-zinc-600 dark:text-zinc-400">
+            <span>Total Penjualan Tunai:</span>
+            <span class="font-bold text-emerald-600 dark:text-emerald-400">+ Rp {{ number_format($totalPenjualanShift, 0, ',', '.') }}</span>
+        </div>
+        @if($totalPengeluaranShift > 0)
+        <div class="flex justify-between text-zinc-600 dark:text-zinc-400">
+            <span>Total Pengeluaran Kas:</span>
+            <span class="font-bold text-rose-600 dark:text-rose-400">- Rp {{ number_format($totalPengeluaranShift, 0, ',', '.') }}</span>
+        </div>
+        @endif
+        <div class="pt-2 border-t border-dashed border-zinc-300 dark:border-zinc-600 flex justify-between items-baseline font-bold text-sm">
+            <span class="text-zinc-800 dark:text-zinc-200">Kas Seharusnya di Laci:</span>
+            <span class="text-zinc-900 dark:text-zinc-100 font-black">Rp {{ number_format($saldoKasSaatIni, 0, ',', '.') }}</span>
+        </div>
+    </div>
+
+    <!-- Input Fisik Laci Kasir -->
+    <div class="space-y-3">
+        <div class="space-y-1">
+            <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Total Uang Fisik di Laci Kasir (Rp):</label>
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center font-bold text-zinc-400 font-mono text-sm">Rp</span>
+                <input
+                    type="number"
+                    wire:model.live="saldoFisikInput"
+                    min="0"
+                    step="1000"
+                    class="w-full py-2.5 pl-10 pr-4 text-xl font-mono font-bold rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100"
+                    placeholder="0"
+                    autofocus>
+            </div>
+        </div>
+
+        @php
+        $diffKas = (float) $saldoFisikInput - (float) $saldoKasSaatIni;
+        @endphp
+
+        <!-- Status Selisih Kas -->
+        <div class="p-3 rounded border font-mono text-xs flex items-center justify-between {{ $diffKas == 0 ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300' : ($diffKas > 0 ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-300 dark:border-blue-800 text-blue-800 dark:text-blue-300' : 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-300') }}">
+            <div>
+                <span class="font-bold">STATUS REKONSILIASI:</span>
+                <div class="text-[11px]">
+                    @if($diffKas == 0)
+                    Uang Pas / Seimbang
+                    @elseif($diffKas > 0)
+                    Surplus / Uang Fisik Lebih
+                    @else
+                    Defisit / Uang Fisik Kurang
+                    @endif
+                </div>
+            </div>
+            <div class="text-right">
+                <div class="text-[10px] uppercase tracking-wider">Selisih Kas</div>
+                <div class="text-base font-black">
+                    {{ $diffKas > 0 ? '+' : '' }}Rp {{ number_format($diffKas, 0, ',', '.') }}
+                </div>
+            </div>
+        </div>
+
+        <div class="space-y-1">
+            <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400">Catatan Penutupan / Keterangan Selisih (Opsional):</label>
+            <input
+                type="text"
+                wire:model="catatanShift"
+                placeholder="Contoh: Selisih uang receh pecahan 500"
+                class="w-full py-1.5 px-3 text-xs rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100">
+        </div>
+    </div>
+
+    <div class="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+        <flux:button type="button" wire:click="$set('showCloseShiftModal', false)" variant="subtle">
+            Batal
+        </flux:button>
+        <flux:button type="button" wire:click="closeShift" variant="danger">
+            Konfirmasi Tutup Shift & Cetak Rekap
+        </flux:button>
+    </div>
+</flux:modal>
+
+<!-- MODAL CETAK STRUK REKAPITULASI SHIFT KASIR -->
+<flux:modal wire:model="showShiftReceiptModal" class="md:w-[460px] space-y-4">
+    <div class="no-print">
+        <div class="flex items-center gap-2">
+            <flux:icon name="printer" class="size-5 text-zinc-800 dark:text-zinc-200" />
+            <flux:heading size="lg">Rekapitulasi Penutupan Shift</flux:heading>
+        </div>
+        <flux:subheading>Shift kasir telah berhasil ditutup. Struk settlement laci kasir siap dicetak.</flux:subheading>
+    </div>
+
+    @if($lastClosedShift)
+    @php $storeProfile = \App\Models\StoreProfile::getProfile(); @endphp
+    <!-- Area Preview & Cetak Struk Rekap Shift Kasir (Thermal 58mm/80mm) -->
+    <div id="shift-receipt-print-area" class="p-4 bg-white text-zinc-900 border border-dashed border-zinc-300 rounded shadow-inner font-mono text-xs leading-relaxed space-y-2">
+        <!-- Header Toko -->
+        <div class="text-center space-y-0.5 pb-2 border-b border-dashed border-zinc-400">
+            <div class="text-base font-bold tracking-wider">{{ $storeProfile->nama_toko }}</div>
+            <div class="text-[10px] text-zinc-600">REKAPITULASI SHIFT KASIR</div>
+            <div class="text-[10px] text-zinc-500">{{ now()->translatedFormat('d F Y H:i') }}</div>
+        </div>
+
+        <!-- Detail Shift -->
+        <div class="text-[11px] space-y-0.5 pb-1 border-b border-dashed border-zinc-300">
+            <div class="flex justify-between">
+                <span>ID Shift:</span>
+                <span class="font-bold">#{{ $lastClosedShift->id }}</span>
+            </div>
+            <div class="flex justify-between">
+                <span>Kasir:</span>
+                <span class="font-bold">{{ $lastClosedShift->nama_petugas_display }}</span>
+            </div>
+            <div class="flex justify-between">
+                <span>Waktu Buka:</span>
+                <span>{{ $lastClosedShift->waktu_buka?->format('d/m/Y H:i') }}</span>
+            </div>
+            <div class="flex justify-between">
+                <span>Waktu Tutup:</span>
+                <span>{{ $lastClosedShift->waktu_tutup?->format('d/m/Y H:i') }}</span>
+            </div>
+        </div>
+
+        <!-- Rincian Aliran Kas Laci -->
+        <div class="space-y-1 py-1 border-b border-dashed border-zinc-300 text-xs">
+            <div class="flex justify-between">
+                <span>Modal Awal:</span>
+                <span>Rp {{ number_format($lastClosedShift->saldo_awal, 0, ',', '.') }}</span>
+            </div>
+            <div class="flex justify-between">
+                <span>Total Penjualan:</span>
+                <span>Rp {{ number_format($lastClosedShift->total_penjualan, 0, ',', '.') }}</span>
+            </div>
+            <div class="flex justify-between">
+                <span>Total Pengeluaran:</span>
+                <span>Rp {{ number_format($lastClosedShift->total_pengeluaran, 0, ',', '.') }}</span>
+            </div>
+            <div class="pt-1 border-t border-dashed border-zinc-200 flex justify-between font-bold">
+                <span>Kas Seharusnya:</span>
+                <span>Rp {{ number_format($lastClosedShift->saldo_akhir_sistem, 0, ',', '.') }}</span>
+            </div>
+        </div>
+
+        <!-- Hasil Fisik & Selisih -->
+        <div class="space-y-1 py-1 border-b border-dashed border-zinc-400 text-xs">
+            <div class="flex justify-between font-bold">
+                <span>Uang Fisik di Laci:</span>
+                <span>Rp {{ number_format($lastClosedShift->saldo_akhir_fisik, 0, ',', '.') }}</span>
+            </div>
+            <div class="flex justify-between font-bold">
+                <span>Selisih (Fisik - Kas):</span>
+                <span>{{ $lastClosedShift->selisih > 0 ? '+' : '' }}Rp {{ number_format($lastClosedShift->selisih, 0, ',', '.') }}</span>
+            </div>
+            <div class="flex justify-between text-[11px]">
+                <span>Status Rekonsiliasi:</span>
+                <span class="font-bold uppercase">{{ $lastClosedShift->status_selisih }}</span>
+            </div>
+            @if($lastClosedShift->catatan)
+            <div class="text-[10px] text-zinc-600 pt-1">
+                <span>Catatan: {{ $lastClosedShift->catatan }}</span>
+            </div>
+            @endif
+        </div>
+
+        <!-- Lembar Tanda Tangan Kasir & Supervisor -->
+        <div class="pt-3 pb-1 grid grid-cols-2 text-center text-[10px] text-zinc-600">
+            <div class="space-y-8">
+                <div>Kasir Yang Menyerahkan</div>
+                <div class="font-bold underline">{{ $lastClosedShift->nama_petugas_display }}</div>
+            </div>
+            <div class="space-y-8">
+                <div>Supervisor / Finance</div>
+                <div class="font-bold">( .................... )</div>
+            </div>
+        </div>
+
+        <!-- Footer Struk Rekap -->
+        <div class="text-center text-[10px] text-zinc-500 pt-2 border-t border-dashed border-zinc-300">
+            <div>*** DOKUMEN SETTLEMENT LACI KASIR RESMI ***</div>
+        </div>
+    </div>
+    @endif
+
+    <!-- Tombol Aksi Modal Rekap Shift -->
+    @php $shiftPaper = ($storeProfile ?? \App\Models\StoreProfile::getProfile())->ukuran_kertas ?? '80mm'; @endphp
+    <div class="no-print flex items-center justify-between pt-2 border-t border-zinc-200 dark:border-zinc-800">
+        <flux:button type="button" wire:click="closeShiftReceiptModal" variant="subtle">
+            Selesai & Buka Shift Baru
+        </flux:button>
+        <flux:button type="button" onclick="window.printThermalReceipt('shift-receipt-print-area', '{{ $shiftPaper }}')" variant="primary" class="gap-1.5">
+            <flux:icon name="printer" class="size-4" />
+            <span>Cetak Rekap Struk</span>
+        </flux:button>
+    </div>
+</flux:modal>
 
 </div>

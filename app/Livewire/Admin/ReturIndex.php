@@ -9,6 +9,7 @@ use App\Models\PurchaseReturnItem;
 use App\Models\Sale;
 use App\Models\SaleReturn;
 use App\Models\SaleReturnItem;
+use App\Models\StoreProfile;
 use App\Services\ReturnService;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
@@ -48,8 +49,22 @@ class ReturIndex extends Component
 
     public string $purchaseReturnReason = '';
 
+    public function mount(): void
+    {
+        if (! Auth::user()?->isAdmin()) {
+            $this->activeTab = 'penjualan';
+        }
+    }
+
     public function switchTab(string $tab): void
     {
+        if (! Auth::user()?->isAdmin()) {
+            $this->activeTab = 'penjualan';
+            $this->resetValidation();
+
+            return;
+        }
+
         $this->activeTab = in_array($tab, ['penjualan', 'pembelian'], true) ? $tab : 'penjualan';
         $this->resetValidation();
     }
@@ -61,6 +76,7 @@ class ReturIndex extends Component
             return;
         }
 
+        $this->resetValidation();
         $this->selectedSaleId = $sale->id;
         $this->saleReturnQtys = [];
         foreach ($sale->items as $item) {
@@ -75,6 +91,8 @@ class ReturIndex extends Component
         if (! $this->selectedSaleId) {
             return;
         }
+
+        $this->resetValidation('saleReturn');
 
         try {
             $activeShift = CashShift::activeShift(Auth::id())->first();
@@ -103,11 +121,16 @@ class ReturIndex extends Component
 
     public function selectPurchase(string $purchaseId): void
     {
+        if (! Auth::user()?->isAdmin()) {
+            abort(403);
+        }
+
         $purchase = Purchase::with('items')->find($purchaseId);
         if (! $purchase) {
             return;
         }
 
+        $this->resetValidation();
         $this->selectedPurchaseId = $purchase->id;
         $this->purchaseReturnQtys = [];
         foreach ($purchase->items as $item) {
@@ -119,9 +142,15 @@ class ReturIndex extends Component
 
     public function submitPurchaseReturn(ReturnService $service): void
     {
+        if (! Auth::user()?->isAdmin()) {
+            abort(403);
+        }
+
         if (! $this->selectedPurchaseId) {
             return;
         }
+
+        $this->resetValidation('purchaseReturn');
 
         try {
             $purchaseReturn = $service->processPurchaseReturn(
@@ -147,6 +176,10 @@ class ReturIndex extends Component
 
     public function render()
     {
+        $isAdmin = (bool) Auth::user()?->isAdmin();
+        $kasirMaxRefund = (int) (StoreProfile::getProfile()->kasir_max_refund ?? 50000);
+        $activeShift = $isAdmin ? null : CashShift::activeShift(Auth::id())->first();
+
         $saleResults = Sale::query()
             ->when($this->saleSearch, fn ($q, $s) => $q->where('no_transaksi', 'like', "%{$s}%"))
             ->latest('waktu')
@@ -166,29 +199,38 @@ class ReturIndex extends Component
             }
         }
 
-        $purchaseResults = Purchase::query()
-            ->when($this->purchaseSearch, fn ($q, $s) => $q->where('no_faktur', 'like', "%{$s}%")->orWhere('nama_supplier', 'like', "%{$s}%"))
-            ->latest('tanggal')
-            ->limit(10)
-            ->get();
-
+        $purchaseResults = collect();
         $selectedPurchase = null;
         $purchaseReturnedMap = [];
-        if ($this->selectedPurchaseId) {
-            $selectedPurchase = Purchase::with(['items.product', 'supplier'])->find($this->selectedPurchaseId);
-            if ($selectedPurchase) {
-                $purchaseReturnedMap = PurchaseReturnItem::whereIn('purchase_item_id', $selectedPurchase->items->pluck('id'))
-                    ->selectRaw('purchase_item_id, SUM(qty) as returned_qty')
-                    ->groupBy('purchase_item_id')
-                    ->pluck('returned_qty', 'purchase_item_id')
-                    ->toArray();
+        $recentPurchaseReturns = collect();
+
+        if ($isAdmin) {
+            $purchaseResults = Purchase::query()
+                ->when($this->purchaseSearch, fn ($q, $s) => $q->where('no_faktur', 'like', "%{$s}%")->orWhere('nama_supplier', 'like', "%{$s}%"))
+                ->latest('tanggal')
+                ->limit(10)
+                ->get();
+
+            if ($this->selectedPurchaseId) {
+                $selectedPurchase = Purchase::with(['items.product', 'supplier'])->find($this->selectedPurchaseId);
+                if ($selectedPurchase) {
+                    $purchaseReturnedMap = PurchaseReturnItem::whereIn('purchase_item_id', $selectedPurchase->items->pluck('id'))
+                        ->selectRaw('purchase_item_id, SUM(qty) as returned_qty')
+                        ->groupBy('purchase_item_id')
+                        ->pluck('returned_qty', 'purchase_item_id')
+                        ->toArray();
+                }
             }
+
+            $recentPurchaseReturns = PurchaseReturn::with(['purchase', 'user', 'items'])->latest('waktu')->limit(10)->get();
         }
 
         $recentSaleReturns = SaleReturn::with(['sale', 'user', 'items'])->latest('waktu')->limit(10)->get();
-        $recentPurchaseReturns = PurchaseReturn::with(['purchase', 'user', 'items'])->latest('waktu')->limit(10)->get();
 
         return view('livewire.admin.retur-index', [
+            'isAdmin' => $isAdmin,
+            'kasirMaxRefund' => $kasirMaxRefund,
+            'activeShift' => $activeShift,
             'saleResults' => $saleResults,
             'selectedSale' => $selectedSale,
             'saleReturnedMap' => $saleReturnedMap,

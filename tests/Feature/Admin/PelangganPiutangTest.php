@@ -106,6 +106,14 @@ test('member can buy on tempo bon within credit limit and admin can record insta
         'limit_kredit' => 50000,
     ]);
 
+    CashShift::create([
+        'user_id' => $kasir->id,
+        'waktu_buka' => now(),
+        'saldo_awal' => 100000,
+        'saldo_akhir_sistem' => 100000,
+        'status' => 'open',
+    ]);
+
     // Bon Rp 40.000 berhasil (di bawah limit Rp 50.000)
     Livewire::actingAs($kasir)
         ->test(PosIndex::class)

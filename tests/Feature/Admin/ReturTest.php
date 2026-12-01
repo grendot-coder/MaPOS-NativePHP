@@ -13,6 +13,7 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SaleReturn;
 use App\Models\StockMovement;
+use App\Models\StoreProfile;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -192,4 +193,156 @@ test('admin can process purchase return to supplier, deduct stock, and reduce su
     expect($product->stok)->toBe($stokAwal - 2);
     expect($purchase->dibayar)->toEqual(20000.0);
     expect($purchase->sisa_hutang)->toEqual(30000.0);
+});
+
+test('switching selected sale clears errors and keys item inputs per sale', function () {
+    $admin = User::where('role', UserRole::Admin)->first();
+    $product = Product::where('stok_etalase', '>=', 5)->first();
+
+    $saleA = Sale::create([
+        'no_transaksi' => 'TRX-RET-SW1',
+        'kasir_id' => $admin->id,
+        'waktu' => now()->subMinute(),
+        'total' => 10000,
+        'bayar' => 10000,
+        'kembali' => 0,
+        'metode_pembayaran' => 'cash',
+        'status_pembayaran' => 'lunas',
+    ]);
+    $itemA = SaleItem::create([
+        'sale_id' => $saleA->id,
+        'product_id' => $product->id,
+        'kode_produk' => $product->kode_produk,
+        'nama_produk' => $product->nama,
+        'qty' => 1,
+        'harga_satuan' => 10000,
+        'subtotal' => 10000,
+    ]);
+
+    $saleB = Sale::create([
+        'no_transaksi' => 'TRX-RET-SW2',
+        'kasir_id' => $admin->id,
+        'waktu' => now(),
+        'total' => 20000,
+        'bayar' => 20000,
+        'kembali' => 0,
+        'metode_pembayaran' => 'cash',
+        'status_pembayaran' => 'lunas',
+    ]);
+    $itemB = SaleItem::create([
+        'sale_id' => $saleB->id,
+        'product_id' => $product->id,
+        'kode_produk' => $product->kode_produk,
+        'nama_produk' => $product->nama,
+        'qty' => 2,
+        'harga_satuan' => 10000,
+        'subtotal' => 20000,
+    ]);
+
+    Livewire::actingAs($admin)
+        ->test(ReturIndex::class)
+        ->call('selectSale', $saleA->id)
+        ->call('submitSaleReturn')
+        ->assertHasErrors('saleReturn')
+        ->call('selectSale', $saleB->id)
+        ->assertHasNoErrors('saleReturn')
+        ->assertSeeHtml("wire:key=\"sale-item-qty-{$saleB->id}-{$itemB->id}\"")
+        ->set("saleReturnQtys.{$itemB->id}", 1)
+        ->call('submitSaleReturn')
+        ->assertHasNoErrors();
+
+    expect($itemA->id)->not->toBe($itemB->id);
+    expect(SaleReturn::where('sale_id', $saleB->id)->count())->toBe(1);
+});
+
+test('kasir can access kasir retur route with open shift up to limit, cannot process purchase returns or exceed cap', function () {
+    $kasir = User::where('role', UserRole::Kasir)->first();
+    $product = Product::where('stok_etalase', '>=', 5)->first();
+
+    StoreProfile::getProfile()->update(['kasir_max_refund' => 50000]);
+
+    $this->actingAs($kasir)->get(route('kasir.retur'))->assertOk()->assertDontSee('Retur Pembelian (Ke Supplier)');
+    $this->actingAs($kasir)->get(route('admin.retur.index'))->assertForbidden();
+
+    $sale = Sale::create([
+        'no_transaksi' => 'TRX-KSR-RET1',
+        'kasir_id' => $kasir->id,
+        'waktu' => now(),
+        'total' => 90000,
+        'bayar' => 90000,
+        'kembali' => 0,
+        'metode_pembayaran' => 'cash',
+        'status_pembayaran' => 'lunas',
+    ]);
+
+    $saleItem = SaleItem::create([
+        'sale_id' => $sale->id,
+        'product_id' => $product->id,
+        'kode_produk' => $product->kode_produk,
+        'nama_produk' => $product->nama,
+        'qty' => 3,
+        'harga_satuan' => 30000,
+        'subtotal' => 90000,
+    ]);
+
+    // Tanpa shift aktif -> wajib ditolak
+    Livewire::actingAs($kasir)
+        ->test(ReturIndex::class)
+        ->call('selectSale', $sale->id)
+        ->set("saleReturnQtys.{$saleItem->id}", 1)
+        ->call('submitSaleReturn')
+        ->assertHasErrors('saleReturn');
+
+    // Kasir juga dilarang memanggil retur pembelian
+    Livewire::actingAs($kasir)
+        ->test(ReturIndex::class)
+        ->call('submitPurchaseReturn')
+        ->assertForbidden();
+
+    // Buka shift kasir
+    $shift = CashShift::create([
+        'user_id' => $kasir->id,
+        'nama_petugas' => 'Kasir Shift',
+        'waktu_buka' => now(),
+        'saldo_awal' => 100000,
+        'saldo_akhir_sistem' => 100000,
+        'status' => 'open',
+    ]);
+
+    // Retur Rp 60.000 (> 50.000) -> ditolak
+    Livewire::actingAs($kasir)
+        ->test(ReturIndex::class)
+        ->call('selectSale', $sale->id)
+        ->set("saleReturnQtys.{$saleItem->id}", 2)
+        ->call('submitSaleReturn')
+        ->assertHasErrors('saleReturn');
+
+    // Retur Rp 30.000 (<= 50.000) -> berhasil & potong shift
+    Livewire::actingAs($kasir)
+        ->test(ReturIndex::class)
+        ->call('selectSale', $sale->id)
+        ->set("saleReturnQtys.{$saleItem->id}", 1)
+        ->call('submitSaleReturn')
+        ->assertHasNoErrors();
+
+    $shift->refresh();
+    expect($shift->total_pengeluaran)->toEqual(30000.0);
+
+    // Retur kedua Rp 30.000 pada nota sama (total kasir 60.000 > 50.000) -> ditolak
+    Livewire::actingAs($kasir)
+        ->test(ReturIndex::class)
+        ->call('selectSale', $sale->id)
+        ->set("saleReturnQtys.{$saleItem->id}", 1)
+        ->call('submitSaleReturn')
+        ->assertHasErrors('saleReturn');
+
+    // Jika kasir_max_refund = 0 -> dinonaktifkan
+    StoreProfile::getProfile()->update(['kasir_max_refund' => 0]);
+
+    Livewire::actingAs($kasir)
+        ->test(ReturIndex::class)
+        ->call('selectSale', $sale->id)
+        ->set("saleReturnQtys.{$saleItem->id}", 1)
+        ->call('submitSaleReturn')
+        ->assertHasErrors('saleReturn');
 });

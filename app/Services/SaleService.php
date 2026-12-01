@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\StockMovementType;
+use App\Models\CashShift;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Sale;
@@ -95,6 +96,32 @@ class SaleService
                     $potonganPoin,
                     $dropshipData
                 ) {
+                    if (! $cashShiftId) {
+                        throw new InvalidArgumentException('Shift kasir belum dibuka. Buka shift terlebih dahulu sebelum memproses transaksi.');
+                    }
+
+                    /** @var CashShift|null $shift */
+                    $shift = CashShift::where('id', $cashShiftId)
+                        ->where('user_id', $kasir->id)
+                        ->where('status', 'open')
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $shift) {
+                        throw new InvalidArgumentException('Shift kasir tidak valid atau sudah ditutup. Silakan buka shift aktif.');
+                    }
+
+                    if ($metodePembayaran === 'cash') {
+                        $kembali = max(0.0, round($bayar - $total, 2));
+                        $availableChange = max(0.0, round((float) $shift->saldo_saat_ini, 2));
+
+                        if ($kembali > 0 && $kembali > $availableChange) {
+                            $formattedChange = number_format($kembali, 0, ',', '.');
+                            $formattedDrawer = number_format($availableChange, 0, ',', '.');
+                            throw new InvalidArgumentException("Uang kembalian (Rp {$formattedChange}) melebihi kas tersedia di laci (Rp {$formattedDrawer}). Gunakan uang pas atau nominal dengan kembalian yang mencukupi.");
+                        }
+                    }
+
                     $noTransaksi = $this->generateTransactionNumber();
 
                     $customer = null;

@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $website
  * @property string|null $footer_struk
  * @property string $ukuran_kertas
+ * @property int $kasir_max_refund
  * @property string|null $logo_path
  */
 class StoreProfile extends Model
@@ -32,8 +33,16 @@ class StoreProfile extends Model
         'website',
         'footer_struk',
         'ukuran_kertas',
+        'kasir_max_refund',
         'logo_path',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'kasir_max_refund' => 'integer',
+        ];
+    }
 
     /**
      * Dapatkan instance profil toko tunggal. Jika belum ada di database,
@@ -50,6 +59,7 @@ class StoreProfile extends Model
             'website' => null,
             'footer_struk' => 'Barang yang sudah dibeli tidak dapat ditukar/dikembalikan',
             'ukuran_kertas' => '58mm',
+            'kasir_max_refund' => 50000,
         ]);
     }
 }

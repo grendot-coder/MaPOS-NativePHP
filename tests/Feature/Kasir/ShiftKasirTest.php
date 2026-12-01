@@ -207,3 +207,90 @@ test('kasir can close shift with physical count, computes selisih, and shows set
         ->assertSet('showShiftReceiptModal', false)
         ->assertSet('lastClosedShiftId', null);
 });
+
+test('both kasir and admin cannot checkout without an open shift', function () {
+    $kasir = User::where('role', UserRole::Kasir)->first();
+    $admin = User::where('role', UserRole::Admin)->first();
+    $product = Product::where('stok', '>', 5)->first();
+
+    foreach ([$kasir, $admin] as $user) {
+        $initialSales = Sale::count();
+
+        Livewire::actingAs($user)
+            ->test(PosIndex::class)
+            ->call('selectProduct', $product->id)
+            ->call('openPayment')
+            ->assertSet('showPaymentModal', false)
+            ->assertSet('showOpenShiftModal', true)
+            ->set('nominalBayar', (float) $product->harga_retail)
+            ->call('processTransaction')
+            ->assertSet('showReceiptModal', false);
+
+        expect(Sale::count())->toBe($initialSales);
+    }
+});
+
+test('both kasir and admin are blocked when change exceeds drawer cash until exact cash or sufficient change amount is entered', function () {
+    $kasir = User::where('role', UserRole::Kasir)->first();
+    $admin = User::where('role', UserRole::Admin)->first();
+    $product = Product::where('stok', '>', 10)->first();
+    $product->update(['harga_retail' => 30000, 'diskon' => 0]);
+
+    // Case 1: Kasir opens shift with only Rp 20.000 in drawer
+    $kasirShift = CashShift::create([
+        'user_id' => $kasir->id,
+        'waktu_buka' => now(),
+        'saldo_awal' => 20000,
+        'saldo_akhir_sistem' => 20000,
+        'status' => 'open',
+    ]);
+
+    $test = Livewire::actingAs($kasir)
+        ->test(PosIndex::class)
+        ->call('selectProduct', $product->id)
+        ->call('openPayment')
+        ->set('nominalBayar', 100000) // change Rp 70.000 > drawer Rp 20.000
+        ->call('processTransaction')
+        ->assertSet('showPaymentModal', true)
+        ->assertSet('showReceiptModal', false)
+        ->assertSee('Kas laci tidak mencukupi untuk kembalian!');
+
+    expect(Sale::count())->toBe(0);
+
+    // Paying Rp 50.000 (change Rp 20.000 <= drawer Rp 20.000) succeeds
+    $test->set('nominalBayar', 50000)
+        ->call('processTransaction')
+        ->assertSet('showPaymentModal', false)
+        ->assertSet('showReceiptModal', true);
+
+    expect(Sale::count())->toBe(1);
+    expect((float) $kasirShift->fresh()->saldo_saat_ini)->toEqual(50000.0);
+
+    // Case 2: Admin opens shift with Rp 0 starting cash -> blocked on change, succeeds on exact cash
+    CashShift::create([
+        'user_id' => $admin->id,
+        'waktu_buka' => now(),
+        'saldo_awal' => 0,
+        'saldo_akhir_sistem' => 0,
+        'status' => 'open',
+    ]);
+
+    $adminTest = Livewire::actingAs($admin)
+        ->test(PosIndex::class)
+        ->call('selectProduct', $product->id)
+        ->call('openPayment')
+        ->set('nominalBayar', 50000) // change Rp 20.000 > drawer Rp 0
+        ->call('processTransaction')
+        ->assertSet('showPaymentModal', true)
+        ->assertSet('showReceiptModal', false);
+
+    expect(Sale::count())->toBe(1);
+
+    // Exact cash (Rp 30.000 -> change Rp 0) succeeds even with Rp 0 starting cash
+    $adminTest->set('nominalBayar', 30000)
+        ->call('processTransaction')
+        ->assertSet('showPaymentModal', false)
+        ->assertSet('showReceiptModal', true);
+
+    expect(Sale::count())->toBe(2);
+});

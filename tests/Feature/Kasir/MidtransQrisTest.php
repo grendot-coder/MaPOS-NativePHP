@@ -2,6 +2,7 @@
 
 use App\Enums\UserRole;
 use App\Livewire\Kasir\PosIndex;
+use App\Models\CashShift;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\User;
@@ -20,6 +21,14 @@ test('kasir can generate midtrans qris charge and auto-complete sale upon settle
     $kasir = User::where('role', UserRole::Kasir)->first();
     $product = Product::where('stok', '>', 5)->first();
     $product->update(['harga_retail' => 15000, 'diskon' => 0]);
+
+    CashShift::create([
+        'user_id' => $kasir->id,
+        'waktu_buka' => now(),
+        'saldo_awal' => 100000,
+        'saldo_akhir_sistem' => 100000,
+        'status' => 'open',
+    ]);
 
     Http::fake([
         'https://api.sandbox.midtrans.com/v2/charge' => Http::response([
@@ -69,6 +78,14 @@ test('kasir can generate midtrans qris charge and auto-complete sale upon settle
 test('kasir can cancel pending midtrans qris charge', function () {
     $kasir = User::where('role', UserRole::Kasir)->first();
     $product = Product::where('stok', '>', 5)->first();
+
+    CashShift::create([
+        'user_id' => $kasir->id,
+        'waktu_buka' => now(),
+        'saldo_awal' => 100000,
+        'saldo_akhir_sistem' => 100000,
+        'status' => 'open',
+    ]);
 
     Http::fake([
         'https://api.sandbox.midtrans.com/v2/charge' => Http::response([

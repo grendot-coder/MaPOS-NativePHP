@@ -49,4 +49,3 @@ test('admin can clear print queue', function () {
         ->call('clearQueue')
         ->assertSet('printQueue', []);
 });
-

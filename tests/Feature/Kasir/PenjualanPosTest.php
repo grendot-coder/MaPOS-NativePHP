@@ -3,6 +3,7 @@
 use App\Enums\StockMovementType;
 use App\Enums\UserRole;
 use App\Livewire\Kasir\PosIndex;
+use App\Models\CashShift;
 use App\Models\Golongan;
 use App\Models\Product;
 use App\Models\Sale;
@@ -80,6 +81,14 @@ test('kasir can process sale and stock is properly deducted and logged', functio
     $kasir = User::where('role', UserRole::Kasir)->first();
     $product = Product::where('stok', '>', 5)->first();
 
+    CashShift::create([
+        'user_id' => $kasir->id,
+        'waktu_buka' => now(),
+        'saldo_awal' => 100000,
+        'saldo_akhir_sistem' => 100000,
+        'status' => 'open',
+    ]);
+
     $initialStock = $product->stok;
     $initialEtalase = $product->stok_etalase;
 
@@ -137,6 +146,14 @@ test('kasir can process sale and stock is properly deducted and logged', functio
 test('kasir transaction rejected when payment is insufficient', function () {
     $kasir = User::where('role', UserRole::Kasir)->first();
     $product = Product::where('stok', '>', 5)->first();
+
+    CashShift::create([
+        'user_id' => $kasir->id,
+        'waktu_buka' => now(),
+        'saldo_awal' => 100000,
+        'saldo_akhir_sistem' => 100000,
+        'status' => 'open',
+    ]);
 
     $test = Livewire::actingAs($kasir)
         ->test(PosIndex::class)

@@ -7,22 +7,43 @@
     </div>
 
     <!-- Tab Switcher -->
-    <div class="flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-2">
-        <button
-            type="button"
-            wire:click="switchTab('penjualan')"
-            class="px-4 py-2 rounded text-xs font-bold transition {{ $activeTab === 'penjualan' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200' }}">
-            Retur Penjualan (Pelanggan)
-        </button>
-        <button
-            type="button"
-            wire:click="switchTab('pembelian')"
-            class="px-4 py-2 rounded text-xs font-bold transition {{ $activeTab === 'pembelian' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200' }}">
-            Retur Pembelian (Ke Supplier)
-        </button>
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-2">
+        <div class="flex items-center gap-2">
+            <button
+                type="button"
+                wire:click="switchTab('penjualan')"
+                class="px-4 py-2 rounded text-xs font-bold transition {{ $activeTab === 'penjualan' || ! $isAdmin ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200' }}">
+                Retur Penjualan (Pelanggan)
+            </button>
+            @if($isAdmin)
+            <button
+                type="button"
+                wire:click="switchTab('pembelian')"
+                class="px-4 py-2 rounded text-xs font-bold transition {{ $activeTab === 'pembelian' ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200' }}">
+                Retur Pembelian (Ke Supplier)
+            </button>
+            @endif
+        </div>
+
+        @if(! $isAdmin)
+        <div class="text-xs font-mono px-2.5 py-1 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">
+            @if($kasirMaxRefund > 0)
+            Batas Refund Kasir: <strong>Rp {{ number_format($kasirMaxRefund, 0, ',', '.') }}</strong>
+            @else
+            <span class="text-rose-600 dark:text-rose-400 font-semibold">Retur kasir dinonaktifkan oleh Admin</span>
+            @endif
+        </div>
+        @endif
     </div>
 
-    @if($activeTab === 'penjualan')
+    @if(! $isAdmin && ! $activeShift)
+    <div class="p-3 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 text-xs flex flex-wrap items-center justify-between gap-2">
+        <span><strong>Shift Kasir Belum Dibuka:</strong> Kasir wajib membuka shift kasir terlebih dahulu sebelum memproses refund pelanggan.</span>
+        <a href="{{ route('kasir.pos') }}" wire:navigate class="font-bold underline hover:no-underline">Buka Shift di Layar Kasir &rarr;</a>
+    </div>
+    @endif
+
+    @if($activeTab === 'penjualan' || ! $isAdmin)
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
         <!-- Kiri: Pilih Nota Penjualan -->
         <flux:card class="lg:col-span-1 space-y-3">
@@ -33,6 +54,7 @@
                 @forelse($saleResults as $s)
                 <button
                     type="button"
+                    wire:key="sale-opt-{{ $s->id }}"
                     wire:click="selectSale('{{ $s->id }}')"
                     class="w-full text-left py-2.5 px-2 hover:bg-zinc-50 dark:hover:bg-zinc-800/60 transition flex items-center justify-between text-xs {{ $selectedSaleId === $s->id ? 'bg-indigo-50/70 dark:bg-indigo-950/30 font-semibold' : '' }}">
                     <div>
@@ -84,7 +106,7 @@
                             $returned = (int) ($saleReturnedMap[$item->id] ?? 0);
                             $maxRet = max(0, $item->qty - $returned);
                         @endphp
-                        <tr>
+                        <tr wire:key="sale-item-row-{{ $selectedSale->id }}-{{ $item->id }}">
                             <td class="p-2 font-sans">
                                 <div class="font-semibold text-zinc-900 dark:text-zinc-100">{{ $item->nama_produk }}</div>
                                 <div class="text-[11px] font-mono text-zinc-400">Rp {{ number_format($item->qty > 0 ? ($item->subtotal / $item->qty) : $item->harga_satuan, 0, ',', '.') }}/unit</div>
@@ -97,6 +119,7 @@
                                     type="number"
                                     min="0"
                                     max="{{ $maxRet }}"
+                                    wire:key="sale-item-qty-{{ $selectedSale->id }}-{{ $item->id }}"
                                     wire:model="saleReturnQtys.{{ $item->id }}"
                                     @disabled($maxRet <= 0)
                                     class="w-20 text-center rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-1 text-xs font-bold" />
@@ -110,7 +133,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-zinc-200 dark:border-zinc-800">
                 <div>
                     <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Metode Pengembalian Dana</label>
-                    <select wire:model="saleRefundMethod" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2">
+                    <select wire:key="sale-refund-method-{{ $selectedSale->id }}" wire:model="saleRefundMethod" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2">
                         <option value="cash">Refund Tunai Kasir (Potong Kas Shift)</option>
                         @if($selectedSale->status_pembayaran === 'piutang' && $selectedSale->customer_id)
                         <option value="potong_piutang">Potong Sisa Bon / Piutang Member</option>
@@ -124,7 +147,13 @@
             </div>
 
             <div class="flex justify-end">
-                <flux:button type="button" wire:click="submitSaleReturn" variant="primary" size="sm" icon="arrow-uturn-left">
+                <flux:button
+                    type="button"
+                    wire:click="submitSaleReturn"
+                    variant="primary"
+                    size="sm"
+                    icon="arrow-uturn-left"
+                    :disabled="! $isAdmin && (! $activeShift || $kasirMaxRefund <= 0)">
                     Proses Retur Penjualan
                 </flux:button>
             </div>
@@ -183,6 +212,7 @@
                 @forelse($purchaseResults as $p)
                 <button
                     type="button"
+                    wire:key="purchase-opt-{{ $p->id }}"
                     wire:click="selectPurchase('{{ $p->id }}')"
                     class="w-full text-left py-2.5 px-2 hover:bg-zinc-50 dark:hover:bg-zinc-800/60 transition flex items-center justify-between text-xs {{ $selectedPurchaseId === $p->id ? 'bg-indigo-50/70 dark:bg-indigo-950/30 font-semibold' : '' }}">
                     <div>
@@ -231,7 +261,7 @@
                             $returned = (int) ($purchaseReturnedMap[$item->id] ?? 0);
                             $maxRet = max(0, $item->qty - $returned);
                         @endphp
-                        <tr>
+                        <tr wire:key="purchase-item-row-{{ $selectedPurchase->id }}-{{ $item->id }}">
                             <td class="p-2 font-sans">
                                 <div class="font-semibold text-zinc-900 dark:text-zinc-100">{{ $item->nama_produk }}</div>
                                 <div class="text-[11px] font-mono text-zinc-400">Modal: Rp {{ number_format($item->harga_beli, 0, ',', '.') }} &bull; Stok skrg: {{ $item->product->stok ?? 0 }}</div>
@@ -244,6 +274,7 @@
                                     type="number"
                                     min="0"
                                     max="{{ $maxRet }}"
+                                    wire:key="purchase-item-qty-{{ $selectedPurchase->id }}-{{ $item->id }}"
                                     wire:model="purchaseReturnQtys.{{ $item->id }}"
                                     @disabled($maxRet <= 0)
                                     class="w-20 text-center rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-1 text-xs font-bold" />
@@ -257,7 +288,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t border-zinc-200 dark:border-zinc-800">
                 <div>
                     <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Penyelesaian Supplier</label>
-                    <select wire:model="purchaseRefundMethod" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2">
+                    <select wire:key="purchase-refund-method-{{ $selectedPurchase->id }}" wire:model="purchaseRefundMethod" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2">
                         @if($selectedPurchase->status_pembayaran === 'hutang')
                         <option value="potong_hutang">Potong Sisa Hutang Faktur</option>
                         @endif

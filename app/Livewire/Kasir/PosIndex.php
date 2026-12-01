@@ -623,6 +623,16 @@ class PosIndex extends Component
             return;
         }
 
+        if (! $this->activeShiftId) {
+            try {
+                Flux::toast(variant: 'warning', text: 'Buka shift kasir terlebih dahulu sebelum memproses transaksi.');
+            } catch (\Throwable) {
+            }
+            $this->openShiftModal();
+
+            return;
+        }
+
         $this->paymentMethod = 'cash';
         $this->nominalBayar = $this->grandTotal;
         $this->updateKembalian();
@@ -672,6 +682,23 @@ class PosIndex extends Component
 
     public function processTransaction(SaleService $saleService): void
     {
+        $activeShift = $this->activeShiftId
+            ? CashShift::where('id', $this->activeShiftId)
+                ->where('user_id', auth()->id())
+                ->where('status', 'open')
+                ->first()
+            : null;
+
+        if (! $activeShift) {
+            $this->activeShiftId = null;
+            try {
+                Flux::toast(variant: 'danger', text: 'Shift kasir belum dibuka. Buka shift terlebih dahulu sebelum memproses transaksi.');
+            } catch (\Throwable) {
+            }
+
+            return;
+        }
+
         $bayar = (float) $this->nominalBayar;
 
         if ($this->paymentMethod === 'cash' && $bayar < $this->grandTotal) {
@@ -681,6 +708,23 @@ class PosIndex extends Component
             }
 
             return;
+        }
+
+        if ($this->paymentMethod === 'cash') {
+            $kembalian = max(0.0, round($bayar - $this->grandTotal, 2));
+            $this->kembalian = $kembalian;
+            $availableChange = max(0.0, round((float) $activeShift->saldo_saat_ini, 2));
+
+            if ($kembalian > 0 && $kembalian > $availableChange) {
+                $formattedChange = number_format($kembalian, 0, ',', '.');
+                $formattedDrawer = number_format($availableChange, 0, ',', '.');
+                try {
+                    Flux::toast(variant: 'danger', text: "Uang kembalian (Rp {$formattedChange}) melebihi kas laci tersedia (Rp {$formattedDrawer}). Gunakan Uang Pas atau nominal yang sesuai.");
+                } catch (\Throwable) {
+                }
+
+                return;
+            }
         }
 
         if ($this->paymentMethod === 'tempo' && ! $this->selectedCustomerId) {

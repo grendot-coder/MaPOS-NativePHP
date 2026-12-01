@@ -21,7 +21,7 @@
                 <x-app-logo-icon class="size-5" />
             </div>
             <div>
-                <div class="font-bold text-sm tracking-wide leading-tight">MaPOS WORKSTATION</div>
+                <div class="font-bold text-sm tracking-wide leading-tight">MaPOS</div>
                 <div class="text-[11px] text-zinc-500 font-mono">Retail Point of Sale v1.1.2</div>
             </div>
         </div>

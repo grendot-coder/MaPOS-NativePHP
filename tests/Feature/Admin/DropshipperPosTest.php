@@ -4,6 +4,7 @@ use App\Enums\UserRole;
 use App\Livewire\Admin\DropshipperIndex;
 use App\Livewire\Admin\LaporanPenjualan;
 use App\Livewire\Kasir\PosIndex;
+use App\Models\CashShift;
 use App\Models\Dropshipper;
 use App\Models\Product;
 use App\Models\Sale;
@@ -39,6 +40,14 @@ test('admin can manage dropshippers and kasir is forbidden', function () {
 test('kasir can process dropship sale with reseller discount and shipping label', function () {
     $kasir = User::where('role', UserRole::Kasir)->first();
     $product = Product::where('stok', '>', 5)->where('harga_retail', '>', 0)->first();
+
+    CashShift::create([
+        'user_id' => $kasir->id,
+        'waktu_buka' => now(),
+        'saldo_awal' => 100000,
+        'saldo_akhir_sistem' => 100000,
+        'status' => 'open',
+    ]);
 
     $dropshipper = Dropshipper::create([
         'kode_dropshipper' => 'DRP-TEST1',
@@ -94,6 +103,14 @@ test('kasir can process dropship sale with reseller discount and shipping label'
 test('dropship checkout requires dropshipper and recipient name', function () {
     $kasir = User::where('role', UserRole::Kasir)->first();
     $product = Product::where('stok', '>', 2)->first();
+
+    CashShift::create([
+        'user_id' => $kasir->id,
+        'waktu_buka' => now(),
+        'saldo_awal' => 100000,
+        'saldo_akhir_sistem' => 100000,
+        'status' => 'open',
+    ]);
 
     $initialSaleCount = Sale::count();
 

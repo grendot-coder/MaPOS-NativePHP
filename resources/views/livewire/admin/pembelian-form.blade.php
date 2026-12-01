@@ -30,9 +30,9 @@
             1. Informasi Faktur & Supplier
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 text-xs items-start">
             <!-- No Faktur -->
-            <div>
+            <div class="md:col-span-3">
                 <label class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">
                     No. Faktur / Referensi <span class="text-rose-500">*</span>
                 </label>
@@ -41,21 +41,21 @@
             </div>
 
             <!-- Tanggal Faktur -->
-            <div>
+            <div class="md:col-span-2">
                 <label class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">
                     Tanggal Faktur <span class="text-rose-500">*</span>
                 </label>
-                <input type="date" wire:model="tanggal" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-zinc-800 dark:text-zinc-200 font-mono" required />
+                <input type="date" wire:model="tanggal" class="w-full h-8 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-zinc-800 dark:text-zinc-200 font-mono" required />
                 @error('tanggal') <span class="text-rose-500 text-[11px]">{{ $message }}</span> @enderror
             </div>
 
             <!-- Supplier -->
-            <div>
+            <div class="md:col-span-4">
                 <label class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">
                     Supplier / Agen <span class="text-rose-500">*</span>
                 </label>
                 <div class="space-y-1.5">
-                    <select wire:model.live="supplier_id" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-zinc-800 dark:text-zinc-200">
+                    <select wire:model.live="supplier_id" class="w-full h-8 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 text-zinc-800 dark:text-zinc-200">
                         <option value="">-- Ketik Bebas / Supplier Umum --</option>
                         @foreach($suppliers as $s)
                         <option value="{{ $s->id }}">{{ $s->nama }}</option>
@@ -69,16 +69,16 @@
             </div>
 
             <!-- Status Pembayaran -->
-            <div>
+            <div class="md:col-span-3">
                 <label class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">
                     Status Pembayaran <span class="text-rose-500">*</span>
                 </label>
                 <div class="grid grid-cols-2 gap-2">
-                    <label class="flex items-center gap-2 p-2 rounded border border-zinc-300 dark:border-zinc-700 cursor-pointer {{ $status_pembayaran === 'lunas' ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-500/50 text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-zinc-700 dark:text-zinc-300' }}">
+                    <label class="flex items-center gap-2 h-8 px-2.5 rounded-lg border border-zinc-300 dark:border-zinc-700 cursor-pointer {{ $status_pembayaran === 'lunas' ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-500/50 text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-zinc-700 dark:text-zinc-300' }}">
                         <input type="radio" wire:model.live="status_pembayaran" value="lunas" class="text-emerald-600 focus:ring-emerald-500" />
                         <span>LUNAS</span>
                     </label>
-                    <label class="flex items-center gap-2 p-2 rounded border border-zinc-300 dark:border-zinc-700 cursor-pointer {{ $status_pembayaran === 'hutang' ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-500/50 text-amber-700 dark:text-amber-400 font-semibold' : 'text-zinc-700 dark:text-zinc-300' }}">
+                    <label class="flex items-center gap-2 h-8 px-2.5 rounded-lg border border-zinc-300 dark:border-zinc-700 cursor-pointer {{ $status_pembayaran === 'hutang' ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-500/50 text-amber-700 dark:text-amber-400 font-semibold' : 'text-zinc-700 dark:text-zinc-300' }}">
                         <input type="radio" wire:model.live="status_pembayaran" value="hutang" class="text-amber-600 focus:ring-amber-500" />
                         <span>HUTANG</span>
                     </label>
@@ -112,14 +112,15 @@
                 <label class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
                     Scan Barcode Produk:
                 </label>
-                <form wire:submit.prevent="scanBarcode" class="flex gap-2">
+                <form wire:submit.prevent="scanBarcode" class="flex items-center gap-2">
                     <flux:input
                         wire:model="barcodeInput"
-                        placeholder="Scan atau ketik barcode lalu tekan [Enter]..."
+                        placeholder="Scan atau ketik barcode + Enter"
                         icon="qr-code"
-                        class="font-mono text-xs flex-1"
+                        size="sm"
+                        class="font-mono flex-1"
                         autofocus />
-                    <flux:button type="submit" variant="primary" size="sm" class="bg-indigo-600 hover:bg-indigo-700">
+                    <flux:button type="submit" variant="primary" size="sm" class="bg-indigo-600 hover:bg-indigo-700 shrink-0">
                         + Tambah
                     </flux:button>
                 </form>

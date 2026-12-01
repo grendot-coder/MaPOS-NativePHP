@@ -174,6 +174,23 @@
                             </label>
                         </div>
                     </div>
+
+                    <div class="space-y-1 pt-2 border-t border-zinc-100 dark:border-zinc-800">
+                        <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                            Batas Maksimal Refund Kasir (Rp):
+                        </label>
+                        <input
+                            type="number"
+                            min="0"
+                            step="5000"
+                            wire:model="kasir_max_refund"
+                            placeholder="50000"
+                            class="w-full py-1.5 px-3 text-xs font-mono rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100">
+                        <p class="text-[11px] text-zinc-500">Kasir hanya dapat memproses retur penjualan jika memiliki shift aktif dan total refund tidak melebihi nominal ini. Isi <span class="font-mono font-bold">0</span> untuk menonaktifkan.</p>
+                        @error('kasir_max_refund')
+                            <p class="text-xs text-rose-600 dark:text-rose-400 font-mono">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
             </div>
 

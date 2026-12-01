@@ -105,6 +105,9 @@
                 <flux:sidebar.item icon="clock" :href="route('kasir.riwayat')" :current="request()->routeIs('kasir.riwayat')" wire:navigate>
                     Riwayat Transaksi Saya
                 </flux:sidebar.item>
+                <flux:sidebar.item icon="arrow-uturn-left" :href="route('kasir.retur')" :current="request()->routeIs('kasir.retur')" wire:navigate>
+                    Retur Pelanggan
+                </flux:sidebar.item>
             </flux:sidebar.group>
             @endif
         </flux:sidebar.nav>

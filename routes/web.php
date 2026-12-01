@@ -79,6 +79,7 @@ Route::middleware(['auth', 'verified', 'role:kasir,admin'])
     ->group(function () {
         Route::get('/pos', KasirPosIndex::class)->name('pos');
         Route::get('/riwayat', RiwayatPenjualan::class)->name('riwayat');
+        Route::get('/retur', ReturIndex::class)->name('retur');
     });
 
 require __DIR__.'/settings.php';

@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\StockMovementType;
+use App\Enums\UserRole;
+use App\Models\CashShift;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Purchase;
@@ -15,6 +17,7 @@ use App\Models\SaleItem;
 use App\Models\SaleReturn;
 use App\Models\SaleReturnItem;
 use App\Models\StockMovement;
+use App\Models\StoreProfile;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -74,6 +77,23 @@ class ReturnService
         }
 
         return DB::transaction(function () use ($user, $saleId, $filtered, $metodeRefund, $alasan, $cashShiftId) {
+            if (! $user->isAdmin()) {
+                $maxCashierRefund = (int) (StoreProfile::getProfile()->kasir_max_refund ?? 50000);
+                if ($maxCashierRefund <= 0) {
+                    throw new InvalidArgumentException('Retur oleh kasir saat ini dinonaktifkan. Hubungi Admin.');
+                }
+
+                $hasOpenShift = $cashShiftId && CashShift::where('id', $cashShiftId)
+                    ->where('user_id', $user->id)
+                    ->where('status', 'open')
+                    ->lockForUpdate()
+                    ->exists();
+
+                if (! $hasOpenShift) {
+                    throw new InvalidArgumentException('Kasir wajib membuka shift terlebih dahulu sebelum memproses refund.');
+                }
+            }
+
             /** @var Sale $sale */
             $sale = Sale::with('items')->lockForUpdate()->findOrFail($saleId);
             $noRetur = $this->generateSaleReturnNumber();
@@ -109,6 +129,18 @@ class ReturnService
                     'harga_satuan' => $effectiveUnitPrice,
                     'subtotal' => $subtotal,
                 ];
+            }
+
+            if (! $user->isAdmin()) {
+                $maxCashierRefund = (int) (StoreProfile::getProfile()->kasir_max_refund ?? 50000);
+                $previousKasirRefund = (float) SaleReturn::where('sale_id', $sale->id)
+                    ->whereHas('user', fn ($q) => $q->where('role', '!=', UserRole::Admin->value))
+                    ->sum('total_refund');
+
+                if (($previousKasirRefund + $totalRefund) > $maxCashierRefund) {
+                    $formattedLimit = number_format($maxCashierRefund, 0, ',', '.');
+                    throw new InvalidArgumentException("Nominal refund kasir melebihi batas maksimal Rp {$formattedLimit}. Hubungi Admin.");
+                }
             }
 
             $saleReturn = SaleReturn::create([
