@@ -27,12 +27,18 @@ class ReturnService
 {
     public function generateSaleReturnNumber(): string
     {
-        return $this->generateSequence(SaleReturn::class, 'RTJ-'.Carbon::now()->format('Ymd').'-');
+        $branchPrefix = StoreProfile::transactionBranchPrefix();
+        $prefix = ($branchPrefix ? "RTJ-{$branchPrefix}-" : 'RTJ-').Carbon::now()->format('Ymd').'-';
+
+        return $this->generateSequence(SaleReturn::class, $prefix);
     }
 
     public function generatePurchaseReturnNumber(): string
     {
-        return $this->generateSequence(PurchaseReturn::class, 'RTB-'.Carbon::now()->format('Ymd').'-');
+        $branchPrefix = StoreProfile::transactionBranchPrefix();
+        $prefix = ($branchPrefix ? "RTB-{$branchPrefix}-" : 'RTB-').Carbon::now()->format('Ymd').'-';
+
+        return $this->generateSequence(PurchaseReturn::class, $prefix);
     }
 
     /**

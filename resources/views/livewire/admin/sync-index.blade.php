@@ -5,6 +5,9 @@
             <flux:subheading>Sinkronisasi dua arah antara SQLite lokal dan server pusat (MySQL / Web) melalui REST API.</flux:subheading>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+            <flux:button type="button" wire:click="openSyncConfig" variant="subtle" icon="cog-6-tooth">
+                Atur Server
+            </flux:button>
             <flux:button type="button" wire:click="testConnection" variant="subtle" icon="signal" wire:loading.attr="disabled">
                 Test Koneksi
             </flux:button>
@@ -141,4 +144,57 @@
         <div class="text-xs text-zinc-400">Belum ada snapshot backup lokal di folder <span class="font-mono">storage/app/backups</span>.</div>
         @endif
     </flux:card>
+
+    <!-- Modal Pengaturan Koneksi Server Sync -->
+    <flux:modal wire:model="showSyncConfigModal" class="md:w-[480px] space-y-4">
+        <div>
+            <flux:heading size="lg">Pengaturan Server Sinkronisasi</flux:heading>
+            <flux:subheading>Disimpan terenkripsi di SQLite lokal sehingga tidak perlu rebuild aplikasi saat URL/token berubah.</flux:subheading>
+        </div>
+
+        <form wire:submit="saveSyncConfig" class="space-y-3 text-xs">
+            <div>
+                <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">URL Server Sync</label>
+                <flux:input wire:model="syncServerUrl" type="url" size="sm" placeholder="https://pos.domainanda.com" class="font-mono" required />
+                @error('syncServerUrl') <p class="text-rose-500 text-[11px] mt-1">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Kode Cabang / Terminal</label>
+                    <flux:input wire:model="syncBranchId" size="sm" placeholder="branch-utama / cab2" class="font-mono" required />
+                    @error('syncBranchId') <p class="text-rose-500 text-[11px] mt-1">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Nama Cabang</label>
+                    <flux:input wire:model="syncBranchName" size="sm" placeholder="Cabang Utama" required />
+                    @error('syncBranchName') <p class="text-rose-500 text-[11px] mt-1">{{ $message }}</p> @enderror
+                </div>
+            </div>
+
+            <div>
+                <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                    Token API Baru {{ $hasCustomToken ? '(Kosongkan jika tidak diubah)' : '' }}
+                </label>
+                <flux:input wire:model="syncApiToken" type="password" size="sm" placeholder="••••••••••••" autocomplete="new-password" viewable />
+                @error('syncApiToken') <p class="text-rose-500 text-[11px] mt-1">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                <label class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Konfirmasi Kata Sandi Admin *</label>
+                <flux:input wire:model="adminPassword" type="password" size="sm" placeholder="Masukkan kata sandi login Anda" autocomplete="current-password" required viewable />
+                @error('adminPassword') <p class="text-rose-500 text-[11px] mt-1">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-2">
+                <flux:button type="button" wire:click="resetSyncConfig" variant="subtle" size="sm">
+                    Reset ke .env
+                </flux:button>
+                <div class="flex items-center gap-2">
+                    <flux:button type="button" wire:click="$set('showSyncConfigModal', false)" variant="subtle" size="sm">Batal</flux:button>
+                    <flux:button type="submit" variant="primary" size="sm">Simpan Konfigurasi</flux:button>
+                </div>
+            </div>
+        </form>
+    </flux:modal>
 </div>

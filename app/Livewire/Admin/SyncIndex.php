@@ -13,6 +13,7 @@ use App\Models\Purchase;
 use App\Models\PurchaseReturn;
 use App\Models\Sale;
 use App\Models\SaleReturn;
+use App\Models\StoreProfile;
 use App\Services\SyncService;
 use Flux\Flux;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +34,132 @@ class SyncIndex extends Component
     public ?string $lastServerTime = null;
 
     public string $lastSyncSummary = '';
+
+    // Pengaturan Koneksi Sync (disimpan di SQLite agar tidak perlu rebuild .exe)
+    public bool $showSyncConfigModal = false;
+
+    public string $syncServerUrl = '';
+
+    public string $syncBranchId = '';
+
+    public string $syncBranchName = '';
+
+    public string $syncApiToken = '';
+
+    public string $adminPassword = '';
+
+    public function openSyncConfig(): void
+    {
+        $resolved = StoreProfile::resolveSyncConfig();
+
+        $this->syncServerUrl = $resolved['server_url'];
+        $this->syncBranchId = $resolved['branch_id'];
+        $this->syncBranchName = $resolved['branch_name'];
+        $this->syncApiToken = '';
+        $this->adminPassword = '';
+        $this->resetValidation();
+        $this->showSyncConfigModal = true;
+    }
+
+    public function saveSyncConfig(): void
+    {
+        $this->validate([
+            'syncServerUrl' => ['required', 'url', 'max:255'],
+            'syncBranchId' => ['required', 'string', 'max:40', 'regex:/^[a-zA-Z0-9_-]+$/'],
+            'syncBranchName' => ['required', 'string', 'max:100'],
+            'syncApiToken' => ['nullable', 'string', 'max:255'],
+            'adminPassword' => ['required', 'string', 'current_password'],
+        ], [
+            'syncServerUrl.required' => 'URL server sinkronisasi wajib diisi.',
+            'syncServerUrl.url' => 'Format URL server tidak valid.',
+            'syncBranchId.regex' => 'Kode cabang hanya boleh berisi huruf, angka, tanda hubung (-), atau garis bawah (_).',
+            'adminPassword.required' => 'Masukkan kata sandi admin untuk menyimpan perubahan.',
+            'adminPassword.current_password' => 'Kata sandi admin tidak sesuai.',
+        ]);
+
+        $normalizedUrl = rtrim(trim($this->syncServerUrl), '/');
+        $parsed = parse_url($normalizedUrl);
+        $scheme = strtolower((string) ($parsed['scheme'] ?? ''));
+        $host = strtolower((string) ($parsed['host'] ?? ''));
+
+        if ($scheme === 'http' && ! $this->isLocalOrLanHost($host)) {
+            $this->addError('syncServerUrl', 'Gunakan HTTPS untuk server publik/internet demi keamanan token.');
+
+            return;
+        }
+
+        $current = StoreProfile::resolveSyncConfig();
+        if ($normalizedUrl !== $current['server_url'] && blank($this->syncApiToken)) {
+            $this->addError('syncApiToken', 'Masukkan Token API saat mengubah URL Server.');
+
+            return;
+        }
+
+        $profile = StoreProfile::getProfile();
+        $updates = [
+            'sync_server_url' => $normalizedUrl,
+            'sync_branch_id' => trim($this->syncBranchId),
+            'sync_branch_name' => trim($this->syncBranchName),
+        ];
+
+        if (filled($this->syncApiToken)) {
+            $updates['sync_api_token'] = trim($this->syncApiToken);
+        }
+
+        $profile->update($updates);
+
+        $this->syncApiToken = '';
+        $this->adminPassword = '';
+        $this->showSyncConfigModal = false;
+        $this->serverOnline = null;
+        $this->lastSyncSummary = "Konfigurasi server sync diperbarui ke {$normalizedUrl} ({$updates['sync_branch_id']}).";
+
+        try {
+            Flux::toast(variant: 'success', text: 'Konfigurasi server sinkronisasi berhasil disimpan.');
+        } catch (\Throwable) {
+        }
+    }
+
+    public function resetSyncConfig(): void
+    {
+        $this->validate([
+            'adminPassword' => ['required', 'string', 'current_password'],
+        ], [
+            'adminPassword.required' => 'Masukkan kata sandi admin untuk mereset konfigurasi.',
+            'adminPassword.current_password' => 'Kata sandi admin tidak sesuai.',
+        ]);
+
+        StoreProfile::getProfile()->update([
+            'sync_server_url' => null,
+            'sync_api_token' => null,
+            'sync_branch_id' => null,
+            'sync_branch_name' => null,
+        ]);
+
+        $this->syncApiToken = '';
+        $this->adminPassword = '';
+        $this->showSyncConfigModal = false;
+        $this->serverOnline = null;
+        $this->lastSyncSummary = 'Konfigurasi server sync dikembalikan ke bawaan (.env).';
+
+        try {
+            Flux::toast(variant: 'success', text: 'Konfigurasi server dikembalikan ke pengaturan bawaan.');
+        } catch (\Throwable) {
+        }
+    }
+
+    protected function isLocalOrLanHost(string $host): bool
+    {
+        if (in_array($host, ['127.0.0.1', 'localhost', '::1'], true) || str_ends_with($host, '.local')) {
+            return true;
+        }
+
+        if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+        }
+
+        return false;
+    }
 
     public function testConnection(SyncService $syncService): void
     {
@@ -210,10 +337,13 @@ class SyncIndex extends Component
             usort($backups, fn (array $a, array $b): int => strcmp($b['name'], $a['name']));
         }
 
+        $resolvedSync = StoreProfile::resolveSyncConfig();
+
         return view('livewire.admin.sync-index', [
-            'serverUrl' => config('sync.server_url'),
-            'branchId' => config('sync.branch_id'),
-            'branchName' => config('sync.branch_name'),
+            'serverUrl' => $resolvedSync['server_url'],
+            'branchId' => $resolvedSync['branch_id'],
+            'branchName' => $resolvedSync['branch_name'],
+            'hasCustomToken' => $resolvedSync['has_custom_token'],
             'dbDriver' => config('database.default'),
             'sqlitePath' => $dbPath ?: '-',
             'sqliteSizeKb' => $dbFileExists ? round(filesize($dbPath) / 1024, 1) : null,

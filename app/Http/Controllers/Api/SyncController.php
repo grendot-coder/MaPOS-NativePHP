@@ -235,6 +235,7 @@ class SyncController extends Controller
                     'website' => $payload['store_profile']['website'] ?? $profile->website,
                     'footer_struk' => $payload['store_profile']['footer_struk'] ?? $profile->footer_struk,
                     'ukuran_kertas' => $payload['store_profile']['ukuran_kertas'] ?? $profile->ukuran_kertas,
+                    'kasir_max_refund' => $payload['store_profile']['kasir_max_refund'] ?? $profile->kasir_max_refund,
                 ]);
                 $counts['store_profile'] = 1;
             }

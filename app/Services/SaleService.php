@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\StockMovement;
+use App\Models\StoreProfile;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -24,7 +25,8 @@ class SaleService
      */
     public function generateTransactionNumber(): string
     {
-        $todayPrefix = 'TRX-'.Carbon::now()->format('Ymd').'-';
+        $branchPrefix = StoreProfile::transactionBranchPrefix();
+        $todayPrefix = ($branchPrefix ? "TRX-{$branchPrefix}-" : 'TRX-').Carbon::now()->format('Ymd').'-';
 
         $query = Sale::withTrashed()
             ->where('no_transaksi', 'like', "{$todayPrefix}%")

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -16,6 +17,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $footer_struk
  * @property string $ukuran_kertas
  * @property int $kasir_max_refund
+ * @property string|null $sync_server_url
+ * @property string|null $sync_api_token
+ * @property string|null $sync_branch_id
+ * @property string|null $sync_branch_name
  * @property string|null $logo_path
  */
 class StoreProfile extends Model
@@ -34,14 +39,90 @@ class StoreProfile extends Model
         'footer_struk',
         'ukuran_kertas',
         'kasir_max_refund',
+        'sync_server_url',
+        'sync_api_token',
+        'sync_branch_id',
+        'sync_branch_name',
         'logo_path',
+    ];
+
+    /** @var list<string> */
+    protected $hidden = [
+        'sync_server_url',
+        'sync_api_token',
+        'sync_branch_id',
+        'sync_branch_name',
     ];
 
     protected function casts(): array
     {
         return [
             'kasir_max_refund' => 'integer',
+            'sync_api_token' => 'encrypted',
         ];
+    }
+
+    /**
+     * Resolve effective sync connection configuration from SQLite settings with .env fallback.
+     *
+     * @return array{server_url: string, api_token: string, branch_id: string, branch_name: string, has_custom_token: bool}
+     */
+    public static function resolveSyncConfig(): array
+    {
+        $serverUrl = rtrim((string) config('sync.server_url', 'http://127.0.0.1:8080'), '/');
+        $apiToken = (string) config('sync.api_token', '');
+        $branchId = (string) config('sync.branch_id', 'branch-utama');
+        $branchName = (string) config('sync.branch_name', 'Cabang Utama');
+        $hasCustomToken = false;
+
+        try {
+            $profile = static::query()->first();
+            if ($profile) {
+                if (filled($profile->sync_server_url)) {
+                    $serverUrl = rtrim((string) $profile->sync_server_url, '/');
+                }
+                if (filled($profile->sync_branch_id)) {
+                    $branchId = (string) $profile->sync_branch_id;
+                }
+                if (filled($profile->sync_branch_name)) {
+                    $branchName = (string) $profile->sync_branch_name;
+                }
+
+                try {
+                    if (filled($profile->sync_api_token)) {
+                        $apiToken = (string) $profile->sync_api_token;
+                        $hasCustomToken = true;
+                    }
+                } catch (DecryptException) {
+                    // Fallback to config token if backup came from a different APP_KEY
+                }
+            }
+        } catch (\Throwable) {
+            // Table/column may not exist yet during initial migration
+        }
+
+        return [
+            'server_url' => $serverUrl,
+            'api_token' => $apiToken,
+            'branch_id' => $branchId,
+            'branch_name' => $branchName,
+            'has_custom_token' => $hasCustomToken,
+        ];
+    }
+
+    /**
+     * Optional short terminal/branch prefix for offline-unique document numbers.
+     */
+    public static function transactionBranchPrefix(): ?string
+    {
+        $branchId = static::resolveSyncConfig()['branch_id'];
+        if ($branchId === '' || $branchId === 'branch-utama') {
+            return null;
+        }
+
+        $sanitized = substr((string) preg_replace('/[^A-Z0-9]/', '', strtoupper($branchId)), 0, 8);
+
+        return $sanitized !== '' ? $sanitized : null;
     }
 
     /**

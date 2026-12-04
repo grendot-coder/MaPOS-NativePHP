@@ -12,7 +12,10 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SaleReturnItem;
 use App\Models\StockMovement;
+use App\Models\StoreProfile;
 use App\Models\User;
+use App\Services\ReturnService;
+use App\Services\SaleService;
 use App\Services\SyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -631,5 +634,79 @@ class SyncTest extends TestCase
             'id' => $empId,
             'user_id' => $user->id,
         ]);
+    }
+
+    public function test_admin_can_configure_encrypted_sync_settings_in_ui_and_document_numbers_scope_by_branch(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        // Rejects wrong password, public http:// URL, and changing URL without re-entering token
+        Livewire::actingAs($admin)
+            ->test(SyncIndex::class)
+            ->call('openSyncConfig')
+            ->set('syncServerUrl', 'http://pos.example.com')
+            ->set('syncBranchId', 'cab2')
+            ->set('syncBranchName', 'Cabang Dua')
+            ->set('syncApiToken', 'secret-branch-token')
+            ->set('adminPassword', 'wrong-password')
+            ->call('saveSyncConfig')
+            ->assertHasErrors(['adminPassword']);
+
+        Livewire::actingAs($admin)
+            ->test(SyncIndex::class)
+            ->call('openSyncConfig')
+            ->set('syncServerUrl', 'http://pos.example.com')
+            ->set('syncBranchId', 'cab2')
+            ->set('syncBranchName', 'Cabang Dua')
+            ->set('syncApiToken', 'secret-branch-token')
+            ->set('adminPassword', 'password')
+            ->call('saveSyncConfig')
+            ->assertHasErrors(['syncServerUrl']);
+
+        Livewire::actingAs($admin)
+            ->test(SyncIndex::class)
+            ->call('openSyncConfig')
+            ->set('syncServerUrl', 'https://pos.example.com')
+            ->set('syncBranchId', 'cab2')
+            ->set('syncBranchName', 'Cabang Dua')
+            ->set('syncApiToken', '')
+            ->set('adminPassword', 'password')
+            ->call('saveSyncConfig')
+            ->assertHasErrors(['syncApiToken']);
+
+        // Valid HTTPS save stores encrypted token and updates SyncService + branch doc prefixes
+        Livewire::actingAs($admin)
+            ->test(SyncIndex::class)
+            ->call('openSyncConfig')
+            ->set('syncServerUrl', 'https://pos.example.com')
+            ->set('syncBranchId', 'cab2')
+            ->set('syncBranchName', 'Cabang Dua')
+            ->set('syncApiToken', 'secret-branch-token')
+            ->set('adminPassword', 'password')
+            ->call('saveSyncConfig')
+            ->assertHasNoErrors()
+            ->assertSet('showSyncConfigModal', false)
+            ->assertSet('syncApiToken', '');
+
+        $profile = StoreProfile::getProfile();
+        $this->assertArrayNotHasKey('sync_api_token', $profile->toArray());
+        $this->assertArrayNotHasKey('sync_server_url', $profile->toArray());
+
+        Http::fake([
+            'https://pos.example.com/api/sync/ping' => Http::response([
+                'status' => 'ok',
+                'message' => 'Online',
+                'server_time' => now()->toIso8601String(),
+            ], 200),
+        ]);
+
+        $ping = (new SyncService)->ping();
+        $this->assertTrue($ping['success']);
+        Http::assertSent(fn ($req) => $req->hasHeader('Authorization', 'Bearer secret-branch-token'));
+
+        $trx = app(SaleService::class)->generateTransactionNumber();
+        $rtj = app(ReturnService::class)->generateSaleReturnNumber();
+        $this->assertStringStartsWith('TRX-CAB2-', $trx);
+        $this->assertStringStartsWith('RTJ-CAB2-', $rtj);
     }
 }

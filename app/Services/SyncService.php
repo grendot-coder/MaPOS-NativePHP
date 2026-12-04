@@ -31,12 +31,22 @@ class SyncService
 
     protected string $apiToken;
 
+    protected string $branchId;
+
     protected int $timeout;
 
     public function __construct()
     {
-        $this->serverUrl = rtrim(config('sync.server_url', 'http://127.0.0.1:8080'), '/');
-        $this->apiToken = config('sync.api_token', '');
+        $this->refreshConfig();
+    }
+
+    public function refreshConfig(): void
+    {
+        $resolved = StoreProfile::resolveSyncConfig();
+
+        $this->serverUrl = $resolved['server_url'];
+        $this->apiToken = $resolved['api_token'];
+        $this->branchId = $resolved['branch_id'];
         $this->timeout = (int) config('sync.timeout', 15);
     }
 
@@ -47,6 +57,8 @@ class SyncService
      */
     public function ping(): array
     {
+        $this->refreshConfig();
+
         try {
             $response = Http::timeout($this->timeout)
                 ->withToken($this->apiToken)
@@ -82,6 +94,8 @@ class SyncService
      */
     public function pushSales(int $limit = 50): array
     {
+        $this->refreshConfig();
+
         $unsyncedSales = Sale::whereNull('synced_at')
             ->with('items')
             ->orderBy('created_at', 'asc')
@@ -97,7 +111,7 @@ class SyncService
         }
 
         $payload = [
-            'branch_id' => config('sync.branch_id'),
+            'branch_id' => $this->branchId,
             'sales' => $unsyncedSales->map(fn (Sale $sale): array => $this->mapSaleToPayload($sale))->toArray(),
         ];
 
@@ -142,13 +156,15 @@ class SyncService
      */
     public function pushAllOperational(): array
     {
+        $this->refreshConfig();
+
         $unsyncedSales = Sale::whereNull('synced_at')
             ->with('items')
             ->orderBy('created_at', 'asc')
             ->get();
 
         $payload = [
-            'branch_id' => config('sync.branch_id'),
+            'branch_id' => $this->branchId,
             'users' => User::query()->select(['name', 'email', 'role'])->get()->toArray(),
             'golongans' => Golongan::withTrashed()->get()->toArray(),
             'products' => Product::withTrashed()->get()->toArray(),
@@ -217,6 +233,8 @@ class SyncService
      */
     public function pullCatalog(?string $since = null): array
     {
+        $this->refreshConfig();
+
         try {
             $query = $since ? ['since' => $since] : [];
 
@@ -359,6 +377,7 @@ class SyncService
                     'website' => $storeProfile['website'] ?? $localProfile->website,
                     'footer_struk' => $storeProfile['footer_struk'] ?? $localProfile->footer_struk,
                     'ukuran_kertas' => $storeProfile['ukuran_kertas'] ?? $localProfile->ukuran_kertas,
+                    'kasir_max_refund' => $storeProfile['kasir_max_refund'] ?? $localProfile->kasir_max_refund,
                 ]);
             }
 
