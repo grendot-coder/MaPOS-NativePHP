@@ -152,6 +152,7 @@
                             </td>
                             <td class="py-2.5 px-3 text-center space-x-1">
                                 <flux:button href="{{ route('admin.barcode.print-label', ['product_id' => $p->id]) }}" size="xs" variant="subtle" icon="printer" wire:navigate title="Cetak Label Barcode" />
+                                <flux:button href="{{ route('admin.produk.create', ['copy' => $p->id]) }}" size="xs" variant="subtle" icon="document-duplicate" wire:navigate title="Duplikat / Tambah Varian Serupa" />
                                 <flux:button href="{{ route('admin.produk.edit', $p->id) }}" size="xs" variant="subtle" icon="pencil-square" wire:navigate title="Edit Produk" />
                                 <flux:button wire:click="delete('{{ $p->id }}')" wire:confirm="Yakin ingin menghapus produk {{ $p->nama }}?" size="xs" variant="danger" icon="trash" title="Hapus Produk" />
                             </td>

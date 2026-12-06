@@ -1,4 +1,8 @@
-<div class="max-w-4xl mx-auto space-y-6">
+<div
+    x-data
+    @focus-barcode-input.window="setTimeout(() => document.getElementById('input-kode-produk')?.focus(), 50)"
+    @focus-name-input.window="setTimeout(() => document.getElementById('input-nama-produk')?.focus(), 50)"
+    class="max-w-4xl mx-auto space-y-6">
     <div class="flex items-center justify-between">
         <div>
             <flux:heading size="xl" level="1">{{ $isEditing ? 'Perbaiki Data Produk' : 'Tambah Produk Baru' }}</flux:heading>
@@ -68,15 +72,53 @@
                     @error('kode_produk') <span class="text-xs text-rose-500">{{ $message }}</span> @enderror
                 </div>
 
-                <!-- Nama Produk -->
-                <div class="md:col-span-2">
+                <!-- Nama Produk (dengan saran salin harga dari produk serupa) -->
+                <div
+                    class="md:col-span-2 relative"
+                    @click.outside="$wire.dismissNameSuggestions()"
+                    @keydown.escape="$wire.dismissNameSuggestions()">
                     <label class="block text-xs font-medium text-zinc-500 mb-1">Nama Produk Lengkap *</label>
                     <input
                         id="input-nama-produk"
                         type="text"
-                        wire:model="nama"
-                        placeholder="Contoh: Indomie Mi Goreng Spesial 85g"
+                        wire:model.live.debounce.250ms="nama"
+                        autocomplete="off"
+                        placeholder="Contoh: Indomie Mi Goreng Spesial 85g (ketik min. 2 huruf untuk salin harga produk serupa)"
                         class="w-full text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-zinc-800 dark:text-zinc-200" />
+
+                    @if(! $isEditing && $showNameSuggestions && $templateResults->isNotEmpty())
+                    <div class="absolute left-0 right-0 z-30 mt-1 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg shadow-lg max-h-64 overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800">
+                        <div class="px-3 py-1.5 bg-zinc-50 dark:bg-zinc-800/70 flex items-center justify-between text-[11px] text-zinc-500">
+                            <span>Klik produk untuk menyalin harga, grosir &amp; golongan:</span>
+                            <button type="button" wire:click="dismissNameSuggestions" class="text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 font-semibold cursor-pointer">
+                                Tutup
+                            </button>
+                        </div>
+                        @foreach($templateResults as $tpl)
+                        <button
+                            type="button"
+                            wire:key="tpl-{{ $tpl->id }}"
+                            wire:click="applyTemplate('{{ $tpl->id }}')"
+                            class="w-full text-left p-2.5 hover:bg-emerald-50/60 dark:hover:bg-zinc-800 transition flex items-center justify-between gap-3 text-xs cursor-pointer">
+                            <div class="min-w-0">
+                                <div class="font-bold text-zinc-900 dark:text-zinc-100 truncate">{{ $tpl->nama }}</div>
+                                <div class="font-mono text-[11px] text-zinc-500">
+                                    {{ $tpl->kode_produk }} &bull; [{{ $tpl->golongan->kode_golongan ?? '-' }}] &bull; Beli Rp {{ number_format($tpl->harga_beli, 0, ',', '.') }} &bull; Jual Rp {{ number_format($tpl->harga_retail, 0, ',', '.') }}
+                                </div>
+                            </div>
+                            <span class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold shrink-0">
+                                + Salin Harga
+                            </span>
+                        </button>
+                        @endforeach
+                    </div>
+                    @endif
+
+                    @if(! $isEditing && $copiedFromName)
+                    <div class="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium mt-1">
+                        Harga &amp; kategori disalin dari <strong>{{ $copiedFromName }}</strong> — sesuaikan nama varian bila perlu.
+                    </div>
+                    @endif
                     @error('nama') <span class="text-xs text-rose-500">{{ $message }}</span> @enderror
                 </div>
             </div>
@@ -217,10 +259,15 @@
         </flux:card>
 
         <!-- Tombol Aksi Simpan -->
-        <div class="flex items-center justify-end gap-3">
+        <div class="flex flex-wrap items-center justify-end gap-3">
             <flux:button href="{{ route('admin.produk.index') }}" variant="ghost" wire:navigate>
                 Batal
             </flux:button>
+            @if(! $isEditing)
+            <flux:button type="button" wire:click="saveAndAddAnother" variant="subtle" icon="document-plus">
+                Simpan &amp; Tambah Serupa
+            </flux:button>
+            @endif
             <flux:button type="submit" variant="primary" icon="check">
                 {{ $isEditing ? 'Simpan Perubahan' : 'Tambahkan Produk' }}
             </flux:button>

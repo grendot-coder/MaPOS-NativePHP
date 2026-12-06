@@ -62,6 +62,10 @@ class ProdukForm extends Component
 
     public string $barcodeNoticeType = 'info';
 
+    public bool $showNameSuggestions = false;
+
+    public ?string $copiedFromName = null;
+
     public function mount(?string $id = null): void
     {
         if ($id) {
@@ -96,12 +100,82 @@ class ProdukForm extends Component
                 $this->golongan_id = $first->id;
             }
 
+            $copyId = request()->query('copy');
+            if ($copyId) {
+                $source = Product::find($copyId);
+                if ($source) {
+                    $this->applyTemplateFromProduct($source);
+                }
+            }
+
             $barcodeParam = request()->query('barcode');
             if ($barcodeParam) {
                 $this->kode_produk = trim($barcodeParam);
                 $this->checkBarcodeValidity();
             }
         }
+    }
+
+    public function updatedNama(): void
+    {
+        if (blank($this->nama)) {
+            $this->copiedFromName = null;
+            $this->showNameSuggestions = false;
+
+            return;
+        }
+
+        $this->showNameSuggestions = ! $this->isEditing
+            && $this->copiedFromName === null
+            && strlen(trim($this->nama)) >= 2;
+    }
+
+    public function dismissNameSuggestions(): void
+    {
+        $this->showNameSuggestions = false;
+    }
+
+    public function applyTemplate(string $productId): void
+    {
+        if ($this->isEditing) {
+            return;
+        }
+
+        $source = Product::find($productId);
+        if (! $source) {
+            return;
+        }
+
+        $this->applyTemplateFromProduct($source);
+        $this->showNameSuggestions = false;
+        $this->dispatch(blank($this->kode_produk) ? 'focus-barcode-input' : 'focus-name-input');
+
+        try {
+            Flux::toast(variant: 'success', text: "Harga & kategori disalin dari [{$source->nama}].");
+        } catch (\Throwable) {
+        }
+    }
+
+    protected function applyTemplateFromProduct(Product $source): void
+    {
+        $this->golongan_id = $source->golongan_id;
+        $this->nama = $source->nama;
+        $this->satuan = $source->satuan;
+        $this->harga_beli = $source->harga_beli;
+        $this->harga_retail = $source->harga_retail;
+        $this->harga_grosir_1 = $source->harga_grosir_1;
+        $this->min_qty_grosir_1 = $source->min_qty_grosir_1;
+        $this->harga_grosir_2 = $source->harga_grosir_2;
+        $this->min_qty_grosir_2 = $source->min_qty_grosir_2;
+        $this->harga_grosir_3 = $source->harga_grosir_3;
+        $this->min_qty_grosir_3 = $source->min_qty_grosir_3;
+        $this->diskon = $source->diskon;
+        $this->promo_mulai = $source->promo_mulai?->format('Y-m-d');
+        $this->promo_sampai = $source->promo_sampai?->format('Y-m-d');
+        $this->min_stok = $source->min_stok;
+        $this->stok_etalase = 0;
+        $this->stok_gudang = 0;
+        $this->copiedFromName = $source->nama;
     }
 
     public function generateInternalBarcode(BarcodeService $service): void
@@ -172,6 +246,48 @@ class ProdukForm extends Component
     }
 
     public function save(ProductRepository $repository): void
+    {
+        $product = $this->persistProduct($repository);
+
+        $message = $this->isEditing
+            ? "Data produk [{$product->nama}] berhasil diperbarui."
+            : "Produk baru [{$product->nama}] berhasil ditambahkan.";
+
+        try {
+            Flux::toast(variant: 'success', text: $message);
+        } catch (\Throwable) {
+        }
+
+        $this->redirect(route('admin.produk.index'), navigate: true);
+    }
+
+    public function saveAndAddAnother(ProductRepository $repository): void
+    {
+        if ($this->isEditing) {
+            $this->save($repository);
+
+            return;
+        }
+
+        $product = $this->persistProduct($repository);
+
+        $this->kode_produk = '';
+        $this->barcodeNotice = '';
+        $this->barcodeNoticeType = 'info';
+        $this->stok_etalase = 0;
+        $this->stok_gudang = 0;
+        $this->copiedFromName = $product->nama;
+        $this->showNameSuggestions = false;
+        $this->resetValidation();
+        $this->dispatch('focus-barcode-input');
+
+        try {
+            Flux::toast(variant: 'success', text: "Produk [{$product->nama}] disimpan. Silakan scan/isi varian berikutnya.");
+        } catch (\Throwable) {
+        }
+    }
+
+    protected function persistProduct(ProductRepository $repository): Product
     {
         $uniqueRule = Rule::unique('products', 'kode_produk');
         if ($this->isEditing && $this->productId) {
@@ -249,28 +365,35 @@ class ProdukForm extends Component
                 ]);
             }
 
-            Flux::toast(variant: 'success', text: "Data produk [{$product->nama}] berhasil diperbarui.");
-        } else {
-            $product = $repository->create($data);
-
-            // Buat saldo awal di kartu stok
-            StockMovement::create([
-                'product_id' => $product->id,
-                'jenis' => StockMovementType::Penyesuaian,
-                'jumlah' => $totalStok,
-                'saldo_sesudah' => $totalStok,
-                'keterangan' => 'Saldo awal pendaftaran produk baru',
-            ]);
-
-            Flux::toast(variant: 'success', text: "Produk baru [{$product->nama}] berhasil ditambahkan.");
+            return $product;
         }
 
-        $this->redirect(route('admin.produk.index'), navigate: true);
+        $product = $repository->create($data);
+
+        StockMovement::create([
+            'product_id' => $product->id,
+            'jenis' => StockMovementType::Penyesuaian,
+            'jumlah' => $totalStok,
+            'saldo_sesudah' => $totalStok,
+            'keterangan' => 'Saldo awal pendaftaran produk baru',
+        ]);
+
+        return $product;
     }
 
     public function render()
     {
         $golongans = Golongan::orderBy('kode_golongan')->get();
+
+        $templateResults = collect();
+        if (! $this->isEditing && $this->showNameSuggestions && strlen(trim($this->nama)) >= 2) {
+            $q = trim($this->nama);
+            $templateResults = Product::with('golongan')
+                ->where('nama', 'like', "%{$q}%")
+                ->orderByRaw('CASE WHEN nama LIKE ? THEN 0 ELSE 1 END, nama ASC', ["{$q}%"])
+                ->limit(8)
+                ->get();
+        }
 
         $margin = 0;
         $hargaBeli = (float) ($this->harga_beli ?? 0);
@@ -285,6 +408,7 @@ class ProdukForm extends Component
 
         return view('livewire.admin.produk-form', [
             'golongans' => $golongans,
+            'templateResults' => $templateResults,
             'margin' => round($margin, 1),
             'totalStokHitung' => $stokEtalase + $stokGudang,
         ]);
