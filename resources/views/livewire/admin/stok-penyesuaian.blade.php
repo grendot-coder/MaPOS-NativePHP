@@ -211,9 +211,6 @@
                 <flux:icon name="clock" class="size-4 text-zinc-500" />
                 <span class="font-bold text-xs uppercase tracking-wider text-zinc-800 dark:text-zinc-200">Riwayat Penyesuaian Stok Terakhir</span>
             </div>
-            <flux:button href="{{ route('admin.stok.riwayat') }}" size="xs" variant="subtle" wire:navigate>
-                Lihat Semua &rarr;
-            </flux:button>
         </div>
 
         <div class="overflow-x-auto">

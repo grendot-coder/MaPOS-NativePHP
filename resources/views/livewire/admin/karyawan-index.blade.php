@@ -96,7 +96,7 @@
     <flux:modal wire:model="showModal" class="md:w-[500px] space-y-4">
         <div>
             <flux:heading size="lg">{{ $isEditing ? 'Edit Data Karyawan' : 'Tambah Karyawan Baru' }}</flux:heading>
-            <flux:subheading>Pilih jabatan agar gaji pokok & tunjangan default langsung terisi otomatis.</flux:subheading>
+            <flux:subheading>Pilih jabatan agar gaji pokok &amp; tunjangan standar langsung terisi otomatis.</flux:subheading>
         </div>
 
         <form wire:submit="save" class="space-y-3 text-xs">
@@ -168,18 +168,18 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
                     <div class="sm:col-span-2">
                         <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Email Login *</label>
-                        <flux:input type="email" wire:model="login_email" size="sm" placeholder="nama@mapos.test" />
+                        <flux:input type="email" wire:model="login_email" size="sm" placeholder="nama@contoh.com" />
                         @error('login_email') <span class="text-rose-500 text-[11px]">{{ $message }}</span> @enderror
                     </div>
                     <div>
-                        <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Role *</label>
+                        <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Peran *</label>
                         <select wire:model="login_role" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2.5 py-2">
                             <option value="kasir">Kasir</option>
                             <option value="admin">Admin</option>
                         </select>
                     </div>
                     <div class="sm:col-span-3">
-                        <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Password Awal *</label>
+                        <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Kata Sandi Awal *</label>
                         <flux:input type="password" wire:model="login_password" size="sm" placeholder="Minimal 6 karakter" />
                         @error('login_password') <span class="text-rose-500 text-[11px]">{{ $message }}</span> @enderror
                     </div>

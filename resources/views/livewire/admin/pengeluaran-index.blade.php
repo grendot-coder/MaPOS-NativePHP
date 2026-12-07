@@ -7,10 +7,10 @@
         </div>
         <div class="flex items-center gap-2">
             <flux:button type="button" wire:click="openCreateModal('operasional')" variant="primary" icon="plus" class="bg-amber-600 hover:bg-amber-700">
-                + Biaya Operasional
+                Biaya Operasional
             </flux:button>
             <flux:button type="button" wire:click="openCreateModal('kasbon')" variant="primary" icon="user-minus" class="bg-rose-600 hover:bg-rose-700">
-                + Kasbon Karyawan
+                Kasbon Karyawan
             </flux:button>
         </div>
     </div>
@@ -47,7 +47,7 @@
             <div class="text-2xl font-bold font-mono text-zinc-900 dark:text-zinc-100">
                 Rp {{ number_format($totalSemua, 0, ',', '.') }}
             </div>
-            <div class="text-[11px] text-zinc-400">Periode: {{ date('F Y', strtotime($filterBulan . '-01')) }}</div>
+            <div class="text-[11px] text-zinc-400">Periode: {{ \Carbon\Carbon::parse($filterBulan . '-01')->translatedFormat('F Y') }}</div>
         </div>
     </div>
 
@@ -87,7 +87,7 @@
                         <th class="p-3">Keterangan / Karyawan</th>
                         <th class="p-3">Dicatat Oleh</th>
                         <th class="p-3 text-right">Nominal</th>
-                        <th class="p-3 text-center">Aksi</th>
+                        <th class="p-3 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
@@ -117,15 +117,15 @@
                         <td class="p-3 text-right font-mono font-bold text-sm text-rose-600 dark:text-rose-400">
                             - Rp {{ number_format($p->nominal, 0, ',', '.') }}
                         </td>
-                        <td class="p-3 text-center">
-                            <button
+                        <td class="p-3 text-right">
+                            <flux:button
                                 type="button"
                                 wire:click="delete('{{ $p->id }}')"
                                 wire:confirm="Yakin ingin menghapus catatan pengeluaran [{{ $p->no_referensi }}]?"
-                                class="p-1 rounded text-zinc-400 hover:text-rose-600 transition"
-                                title="Hapus">
-                                <flux:icon name="trash" class="size-4" />
-                            </button>
+                                size="xs"
+                                variant="danger"
+                                icon="trash"
+                                title="Hapus" />
                         </td>
                     </tr>
                     @empty

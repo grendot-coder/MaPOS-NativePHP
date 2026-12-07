@@ -97,7 +97,7 @@
                             <th class="p-2 text-center">Beli</th>
                             <th class="p-2 text-center">Sudah Retur</th>
                             <th class="p-2 text-center">Sisa Bisa Retur</th>
-                            <th class="p-2 text-center w-28">Qty Retur</th>
+                            <th class="p-2 text-center w-28">Jumlah Retur</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800 font-mono">
@@ -134,7 +134,7 @@
                 <div>
                     <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Metode Pengembalian Dana</label>
                     <select wire:key="sale-refund-method-{{ $selectedSale->id }}" wire:model="saleRefundMethod" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2">
-                        <option value="cash">Refund Tunai Kasir (Potong Kas Shift)</option>
+                        <option value="cash">Tunai Kasir (Potong Kas Shift)</option>
                         @if($selectedSale->status_pembayaran === 'piutang' && $selectedSale->customer_id)
                         <option value="potong_piutang">Potong Sisa Bon / Piutang Member</option>
                         @endif
@@ -177,8 +177,8 @@
                         <th class="p-3">No. Retur</th>
                         <th class="p-3">Nota Asal</th>
                         <th class="p-3">Waktu</th>
-                        <th class="p-3">Metode Refund</th>
-                        <th class="p-3 text-right">Total Refund</th>
+                        <th class="p-3">Cara Pengembalian</th>
+                        <th class="p-3 text-right">Total Dikembalikan</th>
                         <th class="p-3">Alasan</th>
                     </tr>
                 </thead>
@@ -249,10 +249,10 @@
                     <thead class="bg-zinc-100 dark:bg-zinc-800 text-zinc-500 uppercase text-[11px]">
                         <tr>
                             <th class="p-2">Produk</th>
-                            <th class="p-2 text-center">Qty Beli</th>
+                            <th class="p-2 text-center">Jumlah Beli</th>
                             <th class="p-2 text-center">Sudah Retur</th>
                             <th class="p-2 text-center">Sisa Bisa Retur</th>
-                            <th class="p-2 text-center w-28">Qty Retur</th>
+                            <th class="p-2 text-center w-28">Jumlah Retur</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800 font-mono">

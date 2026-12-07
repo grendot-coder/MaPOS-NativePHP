@@ -18,7 +18,7 @@
 
     <div class="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <flux:heading size="xl" level="1">Penggajian Karyawan (Payroll)</flux:heading>
+            <flux:heading size="xl" level="1">Penggajian Karyawan</flux:heading>
             <flux:subheading>Buat slip gaji bulanan untuk kasir &amp; staf toko, potong kasbon otomatis, dan catat ke pengeluaran kas.</flux:subheading>
         </div>
         <div class="flex items-center gap-2">
@@ -36,7 +36,7 @@
         <div class="p-3.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm space-y-1">
             <div class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Total Gaji Bersih Periode</div>
             <div class="text-2xl font-bold font-mono text-zinc-900 dark:text-zinc-100">Rp {{ number_format($totalGajiPeriode, 0, ',', '.') }}</div>
-            <div class="text-[11px] text-zinc-400">Periode {{ $filterBulan }}</div>
+            <div class="text-[11px] text-zinc-400">Periode {{ \Carbon\Carbon::parse($filterBulan . '-01')->translatedFormat('F Y') }}</div>
         </div>
         <div class="p-3.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm space-y-1">
             <div class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Kasbon Terpotong</div>
@@ -79,7 +79,7 @@
                             @if($pr->status === 'dibayar')
                             <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">DIBAYAR</span>
                             @else
-                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">DRAFT</span>
+                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">DRAF</span>
                             @endif
                         </td>
                         <td class="p-3 text-right font-sans space-x-1">

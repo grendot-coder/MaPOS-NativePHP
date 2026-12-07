@@ -25,7 +25,7 @@
                     <tr>
                         <th class="p-3">Nama Akun</th>
                         <th class="p-3">Email Login</th>
-                        <th class="p-3 text-center">Role Akses</th>
+                        <th class="p-3 text-center">Peran</th>
                         <th class="p-3 text-right">Aksi</th>
                     </tr>
                 </thead>
@@ -64,7 +64,7 @@
     <flux:modal wire:model="showModal" class="md:w-[460px] space-y-4">
         <div>
             <flux:heading size="lg">{{ $isEditing ? 'Edit Akun Pengguna' : 'Tambah Akun Login Baru' }}</flux:heading>
-            <flux:subheading>Akun ini dapat digunakan untuk masuk ke kasir POS maupun dashboard admin.</flux:subheading>
+            <flux:subheading>Akun ini digunakan untuk masuk ke kasir maupun halaman admin.</flux:subheading>
         </div>
 
         <form wire:submit="save" class="space-y-3 text-xs">
@@ -77,14 +77,14 @@
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Email Login *</label>
-                    <flux:input type="email" wire:model="email" size="sm" placeholder="kasir2@mapos.test" required />
+                    <flux:input type="email" wire:model="email" size="sm" placeholder="kasir2@contoh.com" required />
                     @error('email') <span class="text-rose-500 text-[11px]">{{ $message }}</span> @enderror
                 </div>
                 <div>
-                    <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Role Akses *</label>
+                    <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Peran *</label>
                     <select wire:model="role" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2">
-                        <option value="kasir">Kasir (POS Only)</option>
-                        <option value="admin">Administrator (Full Akses)</option>
+                        <option value="kasir">Kasir (Hanya Layar Kasir)</option>
+                        <option value="admin">Admin (Akses Penuh)</option>
                     </select>
                     @error('role') <span class="text-rose-500 text-[11px]">{{ $message }}</span> @enderror
                 </div>
@@ -92,7 +92,7 @@
 
             <div>
                 <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">
-                    Password {{ $isEditing ? '(Kosongkan jika tidak diubah)' : '*' }}
+                    Kata Sandi {{ $isEditing ? '(Kosongkan jika tidak diubah)' : '*' }}
                 </label>
                 <flux:input type="password" wire:model="password" size="sm" placeholder="Minimal 6 karakter" :required="! $isEditing" />
                 @error('password') <span class="text-rose-500 text-[11px]">{{ $message }}</span> @enderror

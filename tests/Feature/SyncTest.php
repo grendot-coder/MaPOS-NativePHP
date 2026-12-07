@@ -435,7 +435,7 @@ class SyncTest extends TestCase
         $admin = User::factory()->create(['role' => UserRole::Admin]);
         $kasir = User::factory()->create(['role' => UserRole::Kasir]);
 
-        $this->actingAs($admin)->get(route('admin.sinkronisasi.index'))->assertOk()->assertSee('Sinkronisasi REST API Server');
+        $this->actingAs($admin)->get(route('admin.sinkronisasi.index'))->assertOk()->assertSee('Sinkronisasi Data & Server');
         $this->actingAs($kasir)->get(route('admin.sinkronisasi.index'))->assertForbidden();
 
         Http::fake([

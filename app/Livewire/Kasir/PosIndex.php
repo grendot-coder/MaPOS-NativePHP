@@ -8,6 +8,8 @@ use App\Models\Dropshipper;
 use App\Models\Employee;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\StoreProfile;
+use App\Services\EscPosReceiptService;
 use App\Services\MidtransService;
 use App\Services\SaleService;
 use Flux\Flux;
@@ -504,6 +506,45 @@ class PosIndex extends Component
     {
         $this->showReceiptModal = false;
         $this->lastSaleId = null;
+    }
+
+    public function printEscPosReceipt(EscPosReceiptService $escPos, ?string $paperWidth = null): void
+    {
+        if (! $this->lastSaleId) {
+            return;
+        }
+
+        $sale = Sale::with(['items', 'kasir', 'cashShift', 'customer'])->find($this->lastSaleId);
+        if (! $sale) {
+            return;
+        }
+
+        $profile = StoreProfile::getProfile();
+        if (blank($profile->escpos_printer_name)) {
+            try {
+                Flux::toast(variant: 'warning', text: 'Nama share printer USB belum diatur di Profil Toko. Gunakan Print Standard.');
+            } catch (\Throwable) {
+            }
+
+            return;
+        }
+
+        $width = in_array($paperWidth, ['58mm', '80mm'], true) ? $paperWidth : $profile->ukuran_kertas;
+
+        try {
+            $bytes = $escPos->buildSaleReceipt($sale, $profile, $width);
+            $escPos->sendRaw($bytes, (string) $profile->escpos_printer_name);
+
+            try {
+                Flux::toast(variant: 'success', text: "Struk {$sale->no_transaksi} dikirim ke printer ESC/POS [{$profile->escpos_printer_name}].");
+            } catch (\Throwable) {
+            }
+        } catch (\Throwable $e) {
+            try {
+                Flux::toast(variant: 'danger', text: $e->getMessage());
+            } catch (\Throwable) {
+            }
+        }
     }
 
     public function selectCustomer(string $customerId): void

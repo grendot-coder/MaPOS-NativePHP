@@ -123,7 +123,7 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-medium text-zinc-500 mb-1">Nama Toko Header</label>
+                        <label class="block text-xs font-medium text-zinc-500 mb-1">Nama Toko di Label</label>
                         <input type="text" wire:model.live="storeName" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-zinc-800 dark:text-zinc-200" />
                     </div>
 
@@ -134,7 +134,7 @@
                         </label>
                         <label class="flex items-center gap-2 cursor-pointer">
                             <input type="checkbox" wire:model.live="showPrice" class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500" />
-                            <span>Tampilkan Harga Retail</span>
+                            <span>Tampilkan Harga Jual</span>
                         </label>
                     </div>
                 </flux:card>
@@ -191,11 +191,6 @@
                 <flux:card class="space-y-4">
                     <div class="flex items-center justify-between">
                         <flux:heading size="md">Pratinjau Lembar Cetak Label ({{ $totalStickers }} Stiker)</flux:heading>
-                        @if(!empty($printQueue))
-                        <flux:button type="button" onclick="window.print()" variant="primary" size="sm" icon="printer">
-                            Cetak Label
-                        </flux:button>
-                        @endif
                     </div>
                     <flux:separator />
 

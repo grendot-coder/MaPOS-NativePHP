@@ -2,18 +2,17 @@
     <!-- Header Halaman -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 mb-1">
-                <a href="{{ route('admin.pembelian.index') }}" class="text-xs font-mono text-zinc-500 hover:text-indigo-600 transition flex items-center gap-1" wire:navigate>
-                    <flux:icon name="arrow-left" class="size-3" />
-                    <span>Kembali ke Daftar Faktur</span>
-                </a>
+            <div class="mb-2">
+                <flux:button href="{{ route('admin.pembelian.index') }}" variant="subtle" size="xs" icon="arrow-left" wire:navigate>
+                    Kembali ke Daftar
+                </flux:button>
             </div>
-            <flux:heading size="xl" level="1">Input Faktur Pembelian & Kulakan</flux:heading>
+            <flux:heading size="xl" level="1">Input Faktur Pembelian &amp; Kulakan</flux:heading>
             <flux:subheading>Catat barang masuk dari supplier. Stok produk akan bertambah otomatis ke lokasi yang dipilih.</flux:subheading>
         </div>
         <div class="flex items-center gap-2">
             <flux:button type="button" wire:click="openSupplierModal" variant="subtle" icon="user-plus" size="sm">
-                + Supplier Baru
+                Supplier Baru
             </flux:button>
         </div>
     </div>
@@ -158,7 +157,7 @@
                         <div>
                             <div class="font-bold text-zinc-900 dark:text-zinc-100">{{ $prod->nama }}</div>
                             <div class="font-mono text-[11px] text-zinc-500">
-                                SKU: {{ $prod->kode_produk }} &bull; Modal Sekarang: Rp {{ number_format($prod->harga_beli, 0, ',', '.') }}
+                                Kode: {{ $prod->kode_produk }} &bull; Harga Beli Sekarang: Rp {{ number_format($prod->harga_beli, 0, ',', '.') }}
                             </div>
                         </div>
                         <span class="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 font-semibold">
@@ -190,9 +189,9 @@
                         <th class="p-3 w-10 text-center">#</th>
                         <th class="p-3">Produk</th>
                         <th class="p-3 text-center w-36">Lokasi Tujuan</th>
-                        <th class="p-3 text-center w-28">Jumlah (Qty)</th>
+                        <th class="p-3 text-center w-28">Jumlah</th>
                         <th class="p-3 text-right w-44">Harga Modal Satuan (Rp)</th>
-                        <th class="p-3 text-center w-40">Update Master</th>
+                        <th class="p-3 text-center w-40">Perbarui Harga Beli</th>
                         <th class="p-3 text-right w-40">Subtotal</th>
                         <th class="p-3 text-center w-12">Hapus</th>
                     </tr>
@@ -243,7 +242,7 @@
                                     type="checkbox"
                                     wire:model="items.{{ $idx }}.update_harga_beli_master"
                                     class="rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500" />
-                                <span>Master</span>
+                                <span>Simpan ke Produk</span>
                             </label>
                         </td>
                         <td class="p-3 text-right font-mono font-bold text-sm text-zinc-900 dark:text-zinc-100">
@@ -288,9 +287,6 @@
             </div>
 
             <div class="flex items-center gap-2">
-                <flux:button :href="route('admin.pembelian.index')" variant="subtle" size="sm" wire:navigate>
-                    Batal
-                </flux:button>
                 <flux:button
                     type="button"
                     wire:click="simpanFaktur"
@@ -299,7 +295,7 @@
                     class="bg-indigo-600 hover:bg-indigo-700"
                     size="sm"
                     :disabled="empty($items)">
-                    Simpan & Bukukan Faktur
+                    Simpan &amp; Bukukan Faktur
                 </flux:button>
             </div>
         </div>
@@ -329,7 +325,7 @@
                 </div>
 
                 <div>
-                    <label class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Nama Sales / Kontak PIC</label>
+                    <label class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Nama Sales / Kontak</label>
                     <flux:input wire:model="newSupplierKontak" placeholder="Nama sales atau agen" size="sm" />
                 </div>
 

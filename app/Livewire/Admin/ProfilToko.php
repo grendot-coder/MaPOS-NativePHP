@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Models\StoreProfile;
+use App\Services\EscPosReceiptService;
 use Flux\Flux;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -28,6 +29,8 @@ class ProfilToko extends Component
 
     public string $ukuran_kertas = '58mm';
 
+    public string $escpos_printer_name = '';
+
     public int $kasir_max_refund = 50000;
 
     public function mount(): void
@@ -42,6 +45,7 @@ class ProfilToko extends Component
         $this->website = $profile->website ?? '';
         $this->footer_struk = $profile->footer_struk ?? 'Barang yang sudah dibeli tidak dapat ditukar/dikembalikan';
         $this->ukuran_kertas = $profile->ukuran_kertas ?? '58mm';
+        $this->escpos_printer_name = $profile->escpos_printer_name ?? '';
         $this->kasir_max_refund = (int) ($profile->kasir_max_refund ?? 50000);
     }
 
@@ -56,6 +60,22 @@ class ProfilToko extends Component
             'website' => ['nullable', 'string', 'max:100'],
             'footer_struk' => ['nullable', 'string', 'max:500'],
             'ukuran_kertas' => ['required', 'in:58mm,80mm'],
+            'escpos_printer_name' => [
+                'nullable',
+                'string',
+                'max:150',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (blank($value)) {
+                        return;
+                    }
+
+                    try {
+                        app(EscPosReceiptService::class)->normalizeShareTarget((string) $value);
+                    } catch (\InvalidArgumentException $e) {
+                        $fail($e->getMessage());
+                    }
+                },
+            ],
             'kasir_max_refund' => ['required', 'integer', 'min:0'],
         ];
     }
@@ -76,6 +96,9 @@ class ProfilToko extends Component
     public function save(): void
     {
         $validated = $this->validate();
+        $validated['escpos_printer_name'] = filled($validated['escpos_printer_name'] ?? null)
+            ? trim((string) $validated['escpos_printer_name'])
+            : null;
 
         $profile = StoreProfile::getProfile();
         $profile->update($validated);
@@ -83,6 +106,44 @@ class ProfilToko extends Component
         try {
             Flux::toast(variant: 'success', text: 'Profil toko dan format struk berhasil diperbarui.');
         } catch (\Throwable) {
+        }
+    }
+
+    public function testEscPosPrint(EscPosReceiptService $escPos): void
+    {
+        $printerName = trim($this->escpos_printer_name);
+        if ($printerName === '') {
+            try {
+                Flux::toast(variant: 'warning', text: 'Isi nama share printer USB terlebih dahulu.');
+            } catch (\Throwable) {
+            }
+
+            return;
+        }
+
+        try {
+            $profile = StoreProfile::getProfile();
+            $profile->fill([
+                'nama_toko' => $this->nama_toko ?: $profile->nama_toko,
+                'slogan' => $this->slogan,
+                'alamat' => $this->alamat,
+                'telepon' => $this->telepon,
+                'ukuran_kertas' => $this->ukuran_kertas,
+                'escpos_printer_name' => $printerName,
+            ]);
+
+            $bytes = $escPos->buildTestReceipt($profile, $this->ukuran_kertas);
+            $escPos->sendRaw($bytes, $printerName);
+
+            try {
+                Flux::toast(variant: 'success', text: "Tes cetak ESC/POS berhasil dikirim ke [{$printerName}].");
+            } catch (\Throwable) {
+            }
+        } catch (\Throwable $e) {
+            try {
+                Flux::toast(variant: 'danger', text: $e->getMessage());
+            } catch (\Throwable) {
+            }
         }
     }
 

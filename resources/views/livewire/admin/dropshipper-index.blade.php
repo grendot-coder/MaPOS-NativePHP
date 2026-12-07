@@ -24,7 +24,7 @@
                         <th class="p-3">Nama Dropshipper / Toko</th>
                         <th class="p-3">Kontak & Alamat</th>
                         <th class="p-3 text-right">Diskon Reseller</th>
-                        <th class="p-3 text-center">Order</th>
+                        <th class="p-3 text-center">Transaksi</th>
                         <th class="p-3 text-center">Status</th>
                         <th class="p-3 text-right">Aksi</th>
                     </tr>
@@ -45,7 +45,7 @@
                         </td>
                         <td class="p-3 text-center font-mono">
                             <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-zinc-100 dark:bg-zinc-800">
-                                {{ $d->sales_count }} Order
+                                {{ $d->sales_count }} Transaksi
                             </span>
                         </td>
                         <td class="p-3 text-center">

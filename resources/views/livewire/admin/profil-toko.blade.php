@@ -7,17 +7,6 @@
                 Konfigurasi identitas gerai, kontak layanan, dan format cetak nota kasir thermal.
             </flux:subheading>
         </div>
-
-        <div class="flex items-center gap-2">
-            <button
-                type="button"
-                wire:click="save"
-                wire:loading.attr="disabled"
-                class="inline-flex items-center gap-1.5 px-4 py-2 rounded text-xs font-bold text-white bg-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-200 transition shadow-sm disabled:opacity-50">
-                <flux:icon name="check" class="size-4" />
-                <span>Simpan Perubahan</span>
-            </button>
-        </div>
     </div>
 
     <!-- Layout Grid: 7 Kolom Form Pengaturan | 5 Kolom Live Preview Struk Thermal -->
@@ -146,7 +135,7 @@
 
                     <div class="space-y-1.5">
                         <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                            Lebar Kertas Printer Kasir Default:
+                            Lebar Kertas Printer Struk:
                         </label>
                         <div class="grid grid-cols-2 gap-3">
                             <label class="flex items-center gap-2.5 p-3 rounded border cursor-pointer transition {{ $ukuran_kertas === '58mm' ? 'bg-zinc-50 dark:bg-zinc-800/80 border-zinc-900 dark:border-zinc-100' : 'border-zinc-200 dark:border-zinc-700' }}">
@@ -168,11 +157,39 @@
                                     value="80mm"
                                     class="text-zinc-900 dark:text-zinc-100 focus:ring-0">
                                 <div>
-                                    <div class="text-xs font-bold text-zinc-900 dark:text-zinc-100 font-mono">80mm (Standar POS)</div>
+                                    <div class="text-xs font-bold text-zinc-900 dark:text-zinc-100 font-mono">80mm (Standar Kasir)</div>
                                     <div class="text-[11px] text-zinc-500">Printer kasir desktop USB/LAN</div>
                                 </div>
                             </label>
                         </div>
+                    </div>
+
+                    <div class="space-y-1.5 pt-2 border-t border-zinc-100 dark:border-zinc-800">
+                        <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                            Nama Share Printer Thermal USB (Opsional):
+                        </label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input
+                                type="text"
+                                wire:model.live.debounce.300ms="escpos_printer_name"
+                                placeholder="Contoh: POS58 atau \\127.0.0.1\POS58"
+                                class="flex-1 py-1.5 px-3 text-xs font-mono rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100">
+                            @if(filled($escpos_printer_name))
+                            <flux:button
+                                type="button"
+                                wire:click="testEscPosPrint"
+                                variant="subtle"
+                                size="sm"
+                                icon="printer"
+                                wire:loading.attr="disabled">
+                                Tes Cetak ESC/POS
+                            </flux:button>
+                            @endif
+                        </div>
+                        <p class="text-[11px] text-zinc-500">Aktifkan <strong>Share this printer</strong> pada pengaturan printer USB Windows, lalu ketik nama share-nya di sini. Kosongkan jika hanya memakai Print Standard browser.</p>
+                        @error('escpos_printer_name')
+                            <p class="text-xs text-rose-600 dark:text-rose-400 font-mono">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div class="space-y-1 pt-2 border-t border-zinc-100 dark:border-zinc-800">
@@ -195,16 +212,14 @@
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-2">
-                <button
+                <flux:button
                     type="submit"
-                    wire:loading.attr="disabled"
-                    class="px-5 py-2.5 rounded text-xs font-bold text-white bg-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-200 transition shadow-sm disabled:opacity-50 flex items-center gap-2">
+                    variant="primary"
+                    icon="check"
+                    wire:loading.attr="disabled">
                     <span wire:loading.remove>Simpan Profil Toko</span>
-                    <span wire:loading class="inline-flex items-center gap-1.5">
-                        <svg class="animate-spin size-3" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
-                        Menyimpan...
-                    </span>
-                </button>
+                    <span wire:loading>Menyimpan...</span>
+                </flux:button>
             </div>
         </form>
 
@@ -245,7 +260,7 @@
                 <!-- Info Sample Transaksi -->
                 <div class="text-[10px] space-y-0.5 pb-1 border-b border-dashed border-zinc-300 text-zinc-600">
                     <div class="flex justify-between">
-                        <span>No: TRX-SAMPLE-0001</span>
+                        <span>No: TRX-CONTOH-0001</span>
                         <span>Kasir: {{ auth()->user()->name }}</span>
                     </div>
                     <div class="flex justify-between">

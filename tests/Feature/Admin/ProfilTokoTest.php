@@ -59,6 +59,7 @@ test('admin can update profil toko and receipt format', function () {
         ->set('email', 'kontak@berkahjaya.com')
         ->set('footer_struk', 'Terima kasih atas kunjungan Anda di Berkah Jaya!')
         ->set('ukuran_kertas', '80mm')
+        ->set('escpos_printer_name', 'POS80')
         ->set('kasir_max_refund', 100000)
         ->call('save')
         ->assertHasNoErrors();
@@ -71,6 +72,7 @@ test('admin can update profil toko and receipt format', function () {
     expect($profile->email)->toBe('kontak@berkahjaya.com');
     expect($profile->footer_struk)->toBe('Terima kasih atas kunjungan Anda di Berkah Jaya!');
     expect($profile->ukuran_kertas)->toBe('80mm');
+    expect($profile->escpos_printer_name)->toBe('POS80');
     expect($profile->kasir_max_refund)->toBe(100000);
 });
 
@@ -81,9 +83,10 @@ test('profil toko validates required nama_toko and valid ukuran_kertas', functio
         ->test(ProfilToko::class)
         ->set('nama_toko', '')
         ->set('ukuran_kertas', 'invalid-size')
+        ->set('escpos_printer_name', 'POS58 & del')
         ->set('kasir_max_refund', -1)
         ->call('save')
-        ->assertHasErrors(['nama_toko', 'ukuran_kertas', 'kasir_max_refund']);
+        ->assertHasErrors(['nama_toko', 'ukuran_kertas', 'escpos_printer_name', 'kasir_max_refund']);
 });
 
 test('store profile nama_toko and ukuran_kertas propagate to print views', function () {

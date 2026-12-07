@@ -8,8 +8,10 @@ use App\Models\Golongan;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\StockMovement;
+use App\Models\StoreProfile;
 use App\Models\User;
 use App\Services\SaleService;
+use Illuminate\Support\Facades\Process;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -22,7 +24,7 @@ test('kasir can access pos page', function () {
     $this->actingAs($kasir)
         ->get(route('kasir.pos'))
         ->assertOk()
-        ->assertSee('Point of Sale (Kasir)')
+        ->assertSee('Layar Kasir')
         ->assertSee('Pemindai Barcode')
         ->assertSee('Keranjang Belanja');
 });
@@ -110,10 +112,11 @@ test('kasir can process sale and stock is properly deducted and logged', functio
     $test->assertSet('cart', [])
         ->assertSet('showReceiptModal', true)
         ->assertSee('MAPOS MINIMARKET')
-        ->assertSee('Cetak Struk Sekarang')
+        ->assertSee('Print Standard')
+        ->assertDontSee('Cetak ESC/POS')
         ->assertSee('Thermal 80mm')
         ->assertSee('receipt-print-area')
-        ->assertSee('Total Item / Qty:');
+        ->assertSee('Total Barang / Jumlah:');
 
     $lastSaleId = $test->get('lastSaleId');
     expect($lastSaleId)->not->toBeNull();
@@ -257,4 +260,48 @@ test('kasir automatically switches unit price to wholesale tiers based on produc
     $test->call('updateQty', $product->id, 1);
     expect($test->get('cart')[$product->id]['diskon'])->toEqual(0.0);
     expect($test->get('grandTotal'))->toEqual(15000.0);
+});
+
+test('kasir sees escpos button and sends raw receipt when usb share printer is configured', function () {
+    if (PHP_OS_FAMILY !== 'Windows') {
+        $this->markTestSkipped('Windows USB printer share test only runs on Windows.');
+    }
+
+    Process::fake();
+
+    $profile = StoreProfile::getProfile();
+    $profile->update(['escpos_printer_name' => 'POS58']);
+
+    $kasir = User::where('role', UserRole::Kasir)->first();
+    $product = Product::where('stok', '>', 5)->first();
+
+    CashShift::create([
+        'user_id' => $kasir->id,
+        'waktu_buka' => now(),
+        'saldo_awal' => 100000,
+        'saldo_akhir_sistem' => 100000,
+        'status' => 'open',
+    ]);
+
+    $test = Livewire::actingAs($kasir)
+        ->test(PosIndex::class)
+        ->call('selectProduct', $product->id)
+        ->call('openPayment');
+
+    $grandTotal = $test->get('grandTotal');
+
+    $test->set('nominalBayar', $grandTotal)
+        ->call('processTransaction')
+        ->assertSet('showReceiptModal', true)
+        ->assertSee('Print Standard')
+        ->assertSee('Cetak ESC/POS')
+        ->call('printEscPosReceipt', '58mm');
+
+    Process::assertRan(function ($process) {
+        return is_array($process->command)
+            && $process->command[0] === 'cmd'
+            && $process->command[2] === 'copy'
+            && $process->command[3] === '/b'
+            && $process->command[5] === '\\\\127.0.0.1\\POS58';
+    });
 });

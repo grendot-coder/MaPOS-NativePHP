@@ -6,7 +6,7 @@
         </div>
         <div class="flex items-center gap-2">
             <flux:button type="button" wire:click="openCreateModal" variant="primary" icon="user-plus">
-                + Tambah Member
+                Tambah Member
             </flux:button>
         </div>
     </div>
@@ -38,7 +38,7 @@
                 <span>Total Poin Loyalitas Aktif</span>
                 <flux:icon name="star" class="size-4 text-indigo-500" />
             </div>
-            <div class="text-2xl font-bold font-mono text-indigo-600 dark:text-indigo-400">{{ number_format($totalPoinAktif) }} pts</div>
+            <div class="text-2xl font-bold font-mono text-indigo-600 dark:text-indigo-400">{{ number_format($totalPoinAktif) }} poin</div>
             <div class="text-[11px] text-zinc-400">1 poin per Rp 10.000 belanja lunas</div>
         </div>
     </div>
@@ -67,7 +67,7 @@
                         <th class="p-3 text-center">Poin</th>
                         <th class="p-3 text-right">Limit Bon</th>
                         <th class="p-3 text-right">Piutang Berjalan</th>
-                        <th class="p-3 text-center">Aksi</th>
+                        <th class="p-3 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
@@ -91,7 +91,7 @@
                         <td class="p-3 text-right font-mono font-bold {{ $c->piutang_berjalan > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-400' }}">
                             Rp {{ number_format($c->piutang_berjalan, 0, ',', '.') }}
                         </td>
-                        <td class="p-3 text-center space-x-1">
+                        <td class="p-3 text-right space-x-1">
                             @if($c->piutang_berjalan > 0)
                             <flux:button type="button" wire:click="openPaymentModal('{{ $c->id }}')" size="xs" variant="primary" icon="banknotes" class="bg-emerald-600 hover:bg-emerald-700">
                                 Bayar Bon
@@ -192,7 +192,7 @@
                 <div>
                     <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Metode Pembayaran *</label>
                     <select wire:model="paymentMethod" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2">
-                        <option value="cash">Tunai (Cash)</option>
+                        <option value="cash">Tunai</option>
                         <option value="transfer">Transfer Bank</option>
                         <option value="qris">QRIS</option>
                     </select>

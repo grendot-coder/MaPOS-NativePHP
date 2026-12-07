@@ -147,7 +147,7 @@
 
                 <!-- Harga Retail -->
                 <div>
-                    <label class="block text-xs font-medium text-zinc-500 mb-1">Harga Retail (Jual Kasir) *</label>
+                    <label class="block text-xs font-medium text-zinc-500 mb-1">Harga Jual Eceran *</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-xs text-zinc-400">Rp</span>
                         <input type="number" step="any" wire:model.live.debounce.400ms="harga_retail" class="w-full text-sm font-mono font-bold text-emerald-600 dark:text-emerald-400 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 pl-8 pr-3 py-2" />
@@ -167,14 +167,14 @@
 
                 <!-- Grosir 1 -->
                 <div class="space-y-1">
-                    <label class="block text-xs font-medium text-zinc-500">Harga Grosir 1 & Min. Qty</label>
+                    <label class="block text-xs font-medium text-zinc-500">Harga Grosir 1 &amp; Min. Beli</label>
                     <div class="grid grid-cols-5 gap-1.5">
                         <div class="relative col-span-3">
                             <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center text-xs text-zinc-400">Rp</span>
                             <input type="number" step="any" wire:model="harga_grosir_1" placeholder="Harga" class="w-full text-sm font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 pl-7 pr-2 py-2 text-zinc-600 dark:text-zinc-300" />
                         </div>
                         <div class="relative col-span-2">
-                            <input type="number" min="2" wire:model="min_qty_grosir_1" placeholder="Min Qty" title="Minimal Qty agar Harga Grosir 1 aktif" class="w-full text-sm font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-2 text-zinc-600 dark:text-zinc-300" />
+                            <input type="number" min="2" wire:model="min_qty_grosir_1" placeholder="Min. Beli" title="Minimal beli agar Harga Grosir 1 aktif" class="w-full text-sm font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-2 text-zinc-600 dark:text-zinc-300" />
                         </div>
                     </div>
                     @error('min_qty_grosir_1') <span class="text-xs text-rose-500">{{ $message }}</span> @enderror
@@ -182,14 +182,14 @@
 
                 <!-- Grosir 2 -->
                 <div class="space-y-1">
-                    <label class="block text-xs font-medium text-zinc-500">Harga Grosir 2 & Min. Qty</label>
+                    <label class="block text-xs font-medium text-zinc-500">Harga Grosir 2 &amp; Min. Beli</label>
                     <div class="grid grid-cols-5 gap-1.5">
                         <div class="relative col-span-3">
                             <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center text-xs text-zinc-400">Rp</span>
                             <input type="number" step="any" wire:model="harga_grosir_2" placeholder="Harga" class="w-full text-sm font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 pl-7 pr-2 py-2 text-zinc-600 dark:text-zinc-300" />
                         </div>
                         <div class="relative col-span-2">
-                            <input type="number" min="2" wire:model="min_qty_grosir_2" placeholder="Min Qty" title="Minimal Qty agar Harga Grosir 2 aktif" class="w-full text-sm font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-2 text-zinc-600 dark:text-zinc-300" />
+                            <input type="number" min="2" wire:model="min_qty_grosir_2" placeholder="Min. Beli" title="Minimal beli agar Harga Grosir 2 aktif" class="w-full text-sm font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-2 text-zinc-600 dark:text-zinc-300" />
                         </div>
                     </div>
                     @error('min_qty_grosir_2') <span class="text-xs text-rose-500">{{ $message }}</span> @enderror
@@ -197,14 +197,14 @@
 
                 <!-- Grosir 3 -->
                 <div class="space-y-1">
-                    <label class="block text-xs font-medium text-zinc-500">Harga Grosir 3 & Min. Qty</label>
+                    <label class="block text-xs font-medium text-zinc-500">Harga Grosir 3 &amp; Min. Beli</label>
                     <div class="grid grid-cols-5 gap-1.5">
                         <div class="relative col-span-3">
                             <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center text-xs text-zinc-400">Rp</span>
                             <input type="number" step="any" wire:model="harga_grosir_3" placeholder="Harga" class="w-full text-sm font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 pl-7 pr-2 py-2 text-zinc-600 dark:text-zinc-300" />
                         </div>
                         <div class="relative col-span-2">
-                            <input type="number" min="2" wire:model="min_qty_grosir_3" placeholder="Min Qty" title="Minimal Qty agar Harga Grosir 3 aktif" class="w-full text-sm font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-2 text-zinc-600 dark:text-zinc-300" />
+                            <input type="number" min="2" wire:model="min_qty_grosir_3" placeholder="Min. Beli" title="Minimal beli agar Harga Grosir 3 aktif" class="w-full text-sm font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-2 text-zinc-600 dark:text-zinc-300" />
                         </div>
                     </div>
                     @error('min_qty_grosir_3') <span class="text-xs text-rose-500">{{ $message }}</span> @enderror

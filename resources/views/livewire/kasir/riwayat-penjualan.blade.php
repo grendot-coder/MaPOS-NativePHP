@@ -59,7 +59,7 @@
         </div>
         <div class="flex items-center gap-2">
             <flux:button href="{{ route('kasir.pos') }}" variant="primary" size="sm" icon="shopping-cart" class="bg-emerald-600 hover:bg-emerald-700" wire:navigate>
-                Layar Kasir POS
+                Layar Kasir
             </flux:button>
         </div>
     </div>
@@ -98,12 +98,9 @@
                 wire:model.live="filterDate"
                 class="text-xs font-mono rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-zinc-900 dark:text-zinc-100" />
         </div>
-        <button
-            type="button"
-            wire:click="setToday"
-            class="px-2.5 py-1 rounded text-xs font-mono font-medium text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 border border-zinc-200 dark:border-zinc-700 transition">
-            Kembali ke Hari Ini
-        </button>
+        <flux:button type="button" wire:click="setToday" size="xs" variant="subtle">
+            Hari Ini
+        </flux:button>
     </div>
 
     <!-- Tabel Daftar Penjualan Kasir (High-Density) -->
@@ -118,7 +115,7 @@
                         <th class="py-2.5 px-3 text-right">Total Belanja</th>
                         <th class="py-2.5 px-3 text-right">Tunai / Bayar</th>
                         <th class="py-2.5 px-3 text-right">Kembalian</th>
-                        <th class="py-2.5 px-3 text-center">Aksi</th>
+                        <th class="py-2.5 px-3 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800 font-mono">
@@ -150,13 +147,15 @@
                         <td class="py-2 px-3 text-right text-zinc-600 dark:text-zinc-300">
                             Rp {{ number_format($s->kembali, 0, ',', '.') }}
                         </td>
-                        <td class="py-2 px-3 text-center font-sans">
-                            <button
+                        <td class="py-2 px-3 text-right font-sans">
+                            <flux:button
                                 type="button"
                                 wire:click="showReceipt('{{ $s->id }}')"
-                                class="px-2 py-1 rounded text-xs font-medium text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 border border-zinc-200 dark:border-zinc-700 transition">
+                                size="xs"
+                                variant="subtle"
+                                icon="printer">
                                 Cetak Struk
-                            </button>
+                            </flux:button>
                         </td>
                     </tr>
                     @empty
@@ -194,7 +193,7 @@
             <!-- Header Toko -->
             <div class="text-center space-y-0.5 pb-2 border-b border-dashed border-zinc-400">
                 <div class="text-base font-bold tracking-wider">{{ $storeProfile->nama_toko }}</div>
-                <div class="text-[10px] text-zinc-600 font-bold">*** SALINAN / REPRINT ***</div>
+                <div class="text-[10px] text-zinc-600 font-bold">*** SALINAN STRUK ***</div>
                 @if($storeProfile->slogan)
                 <div class="text-[10px] text-zinc-600">{{ $storeProfile->slogan }}</div>
                 @endif
@@ -251,12 +250,12 @@
             <!-- Rincian Total, Bayar & Kembali -->
             <div class="space-y-1 pt-1 pb-2 border-b border-dashed border-zinc-400 text-xs">
                 <div class="flex justify-between text-[11px] text-zinc-600">
-                    <span>Total Item / Qty:</span>
+                    <span>Total Barang / Jumlah:</span>
                     <span>{{ $selectedSale->items->count() }} jenis ({{ $selectedSale->items->sum('qty') }} pcs)</span>
                 </div>
                 @if($selectedSale->potongan_poin > 0)
                 <div class="flex justify-between text-[11px]">
-                    <span>Tukar Poin ({{ $selectedSale->poin_dipakai }} pts)</span>
+                    <span>Tukar Poin ({{ $selectedSale->poin_dipakai }} poin)</span>
                     <span>- Rp {{ number_format($selectedSale->potongan_poin, 0, ',', '.') }}</span>
                 </div>
                 @endif
@@ -292,7 +291,7 @@
         <div id="kasir-dropship-label-print-area" class="hidden p-4 bg-white text-zinc-900 border-2 border-zinc-800 rounded font-mono text-xs leading-relaxed space-y-2">
             <div class="text-center pb-2 border-b-2 border-zinc-800">
                 <div class="text-sm font-black uppercase tracking-wider">LABEL PENGIRIMAN DROPSHIP</div>
-                <div class="text-[11px] font-bold">Ref Order: {{ $selectedSale->no_transaksi }}</div>
+                <div class="text-[11px] font-bold">No. Transaksi: {{ $selectedSale->no_transaksi }}</div>
             </div>
             <div class="pb-2 border-b border-dashed border-zinc-400 space-y-0.5">
                 <div class="text-[10px] uppercase font-bold text-zinc-500">PENGIRIM (DROPSHIPPER):</div>

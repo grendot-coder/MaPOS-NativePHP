@@ -4,7 +4,7 @@
             <div class="flex items-center gap-2">
                 <flux:heading size="xl" level="1">Generator & Validasi Barcode</flux:heading>
             </div>
-            <flux:subheading>Uji validitas check digit EAN-13, buat kode barcode internal, dan render visual barcode siap scan.</flux:subheading>
+            <flux:subheading>Buat kode barcode barang dan periksa apakah kode siap dipindai sebelum dicetak.</flux:subheading>
         </div>
     </div>
 
@@ -13,7 +13,7 @@
         <div class="md:col-span-1 space-y-6">
             <!-- 1. Input / Scan Barcode -->
             <flux:card class="space-y-4">
-                <flux:heading size="lg">Input / Scan</flux:heading>
+                <flux:heading size="lg">Masukkan atau Pindai Kode</flux:heading>
                 <flux:separator />
 
                 <!-- Input Langsung / Scan -->
@@ -41,8 +41,8 @@
             <!-- 2. Pembuat Kode Internal -->
             <flux:card class="space-y-4 bg-zinc-50 dark:bg-zinc-800/40">
                 <div>
-                    <flux:heading size="md">Buat Barcode Internal</flux:heading>
-                    <flux:text size="xs" class="text-zinc-500">Standar GS1 internal (awalan 20 + 0 + kode golongan + nomor urut + check digit).</flux:text>
+                    <flux:heading size="md">Buat Barcode Otomatis</flux:heading>
+                    <flux:text size="xs" class="text-zinc-500">Format kode otomatis toko berdasarkan kategori barang yang dipilih.</flux:text>
                 </div>
                 <flux:separator />
 
@@ -56,7 +56,7 @@
                 </div>
 
                 <flux:button type="button" wire:click="generateInternal" variant="primary" class="w-full" icon="qr-code">
-                    Generate EAN-13 Internal
+                    Buat Kode Otomatis
                 </flux:button>
             </flux:card>
         </div>
@@ -67,7 +67,7 @@
                 <div class="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-3">
                     <div class="flex items-center gap-2">
                         <flux:icon name="qr-code" class="size-5 text-indigo-500" />
-                        <span class="text-sm font-semibold">Tampilan Visual Barcode</span>
+                        <span class="text-sm font-semibold">Pratinjau Barcode</span>
                     </div>
                     <span class="text-xs font-mono text-zinc-500">
                         Format: {{ $detectedType }}
@@ -109,18 +109,18 @@
                         <span class="font-mono font-semibold">{{ strlen($barcode) }} Digit</span>
                     </div>
                     <div>
-                        <span class="text-zinc-400 block">Check Digit:</span>
+                        <span class="text-zinc-400 block">Pemeriksaan Kode:</span>
                         <span class="font-mono font-semibold">
                             @if(strlen($barcode) === 13 && ctype_digit($barcode))
-                            Digit ke-13: {{ substr($barcode, -1) }} ({{ $isValidEan13 ? 'Cocok' : 'Gagal' }})
+                            Digit terakhir: {{ substr($barcode, -1) }} ({{ $isValidEan13 ? 'Sesuai' : 'Tidak Cocok' }})
                             @else
-                            Standar {{ $detectedType }}
+                            Format {{ $detectedType }}
                             @endif
                         </span>
                     </div>
                     <div>
-                        <span class="text-zinc-400 block">Keterbacaan Scanner:</span>
-                        <span class="font-semibold text-emerald-600 dark:text-emerald-400">Siap Scan (USB/BT)</span>
+                        <span class="text-zinc-400 block">Alat Pemindai:</span>
+                        <span class="font-semibold text-emerald-600 dark:text-emerald-400">Siap Dipindai</span>
                     </div>
                 </div>
 
@@ -128,33 +128,37 @@
                 @if($barcodeSvg)
                 <div class="pt-4 border-t border-zinc-100 dark:border-zinc-800 flex flex-wrap items-center justify-center gap-2.5">
                     @if($existingProduct)
-                        <flux:button 
-                            href="{{ route('admin.barcode.print-label', ['product_id' => $existingProduct->id]) }}" 
-                            variant="primary" 
-                            size="sm" 
-                            icon="printer">
+                        <flux:button
+                            href="{{ route('admin.barcode.print-label', ['product_id' => $existingProduct->id]) }}"
+                            variant="primary"
+                            size="sm"
+                            icon="printer"
+                            wire:navigate>
                             Cetak Label Barcode
                         </flux:button>
-                        <flux:button 
-                            href="{{ route('admin.produk.edit', $existingProduct->id) }}" 
-                            variant="filled" 
-                            size="sm" 
-                            icon="pencil-square">
+                        <flux:button
+                            href="{{ route('admin.produk.edit', $existingProduct->id) }}"
+                            variant="filled"
+                            size="sm"
+                            icon="pencil-square"
+                            wire:navigate>
                             Edit Produk: {{ \Illuminate\Support\Str::limit($existingProduct->nama, 20) }}
                         </flux:button>
                     @else
-                        <flux:button 
-                            href="{{ route('admin.barcode.print-label', ['code' => $barcode]) }}" 
-                            variant="primary" 
-                            size="sm" 
-                            icon="printer">
+                        <flux:button
+                            href="{{ route('admin.barcode.print-label', ['code' => $barcode]) }}"
+                            variant="primary"
+                            size="sm"
+                            icon="printer"
+                            wire:navigate>
                             Cetak Label Barcode
                         </flux:button>
-                        <flux:button 
-                            href="{{ route('admin.produk.create', ['barcode' => $barcode]) }}" 
-                            variant="filled" 
-                            size="sm" 
-                            icon="plus">
+                        <flux:button
+                            href="{{ route('admin.produk.create', ['barcode' => $barcode]) }}"
+                            variant="filled"
+                            size="sm"
+                            icon="plus"
+                            wire:navigate>
                             Daftarkan Produk Baru
                         </flux:button>
                     @endif
@@ -176,12 +180,12 @@
 
             <!-- Card Panduan Format Barcode -->
             <flux:card class="space-y-3 bg-zinc-50 dark:bg-zinc-800/30 text-xs text-zinc-600 dark:text-zinc-400">
-                <flux:heading size="sm" class="text-zinc-700 dark:text-zinc-300">Guide Barcode:</flux:heading>
+                <flux:heading size="sm" class="text-zinc-700 dark:text-zinc-300">Panduan Format Barcode:</flux:heading>
                 <ul class="list-disc list-inside space-y-1">
-                    <li><strong>EAN-13 (13 Digit)</strong>: Barcode ritel resmi atau kode internal dengan verifikasi digit pemeriksa (bobot 1 & 3).</li>
-                    <li><strong>UPC-A (12 Digit)</strong>: Format standar barang impor AS/Kanada. Jika scan awal gagal, sistem mencoba tanpa awalan 0.</li>
-                    <li><strong>EAN-8 (8 Digit)</strong>: Digunakan untuk kemasan produk berukuran kecil.</li>
-                    <li><strong>Code 128</strong>: Format serbaguna untuk kode alfanumerik atau kode pendek khusus.</li>
+                    <li><strong>EAN-13 (13 Angka)</strong>: Format umum barang toko maupun kode barcode otomatis dari sistem.</li>
+                    <li><strong>UPC-A (12 Angka)</strong>: Format kemasan barang impor; sistem otomatis menyesuaikan jika angka awal berbeda.</li>
+                    <li><strong>EAN-8 (8 Angka)</strong>: Digunakan untuk kemasan barang berukuran kecil.</li>
+                    <li><strong>Code 128</strong>: Format bebas untuk kode huruf dan angka atau kode pendek khusus toko.</li>
                 </ul>
             </flux:card>
         </div>

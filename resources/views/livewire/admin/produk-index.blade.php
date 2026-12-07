@@ -5,7 +5,7 @@
             <div class="flex items-center gap-2">
                 <flux:heading size="xl" level="1">Master Produk</flux:heading>
             </div>
-            <flux:subheading>Tabel data produk lengkap: kode barcode, harga beli/retail/grosir, dan pemantauan stok etalase & gudang.</flux:subheading>
+            <flux:subheading>Daftar barang toko lengkap: kode barcode, harga beli/jual/grosir, serta stok etalase dan gudang.</flux:subheading>
         </div>
         <div class="flex items-center gap-2">
             <flux:button href="{{ route('admin.produk.create') }}" variant="primary" icon="plus" wire:navigate>
@@ -41,10 +41,10 @@
             </div>
 
             <div>
-                <label class="block text-xs font-medium text-zinc-500 mb-1">Batas Baris (Limit)</label>
+                <label class="block text-xs font-medium text-zinc-500 mb-1">Tampilkan per Halaman</label>
                 <select wire:model.live="perPage" class="w-full text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-zinc-800 dark:text-zinc-200">
                     <option value="15">15 Baris</option>
-                    <option value="25">25 Baris (Default)</option>
+                    <option value="25">25 Baris</option>
                     <option value="50">50 Baris</option>
                     <option value="100">100 Baris</option>
                     <option value="200">200 Baris</option>
@@ -75,7 +75,7 @@
                         <th class="py-3 px-3">Golongan</th>
                         <th class="py-3 px-3 text-center">Satuan</th>
                         <th class="py-3 px-3 text-right">Harga Beli</th>
-                        <th class="py-3 px-3 text-right text-emerald-600 dark:text-emerald-400">Harga Retail</th>
+                        <th class="py-3 px-3 text-right text-emerald-600 dark:text-emerald-400">Harga Jual</th>
                         <th class="py-3 px-3 text-right">Grosir 1</th>
                         <th class="py-3 px-3 text-right">Grosir 2</th>
                         <th class="py-3 px-3 text-right">Grosir 3</th>
@@ -84,7 +84,7 @@
                         <th class="py-3 px-3 text-right">Gudang</th>
                         <th class="py-3 px-3 text-right font-bold">Total Stok</th>
                         <th class="py-3 px-3 text-right">Min Stok</th>
-                        <th class="py-3 px-3 text-center">Aksi</th>
+                        <th class="py-3 px-3 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
@@ -150,7 +150,7 @@
                             <td class="py-2.5 px-3 text-right text-zinc-400 font-mono">
                                 {{ $p->min_stok }}
                             </td>
-                            <td class="py-2.5 px-3 text-center space-x-1">
+                            <td class="py-2.5 px-3 text-right space-x-1">
                                 <flux:button href="{{ route('admin.barcode.print-label', ['product_id' => $p->id]) }}" size="xs" variant="subtle" icon="printer" wire:navigate title="Cetak Label Barcode" />
                                 <flux:button href="{{ route('admin.produk.create', ['copy' => $p->id]) }}" size="xs" variant="subtle" icon="document-duplicate" wire:navigate title="Duplikat / Tambah Varian Serupa" />
                                 <flux:button href="{{ route('admin.produk.edit', $p->id) }}" size="xs" variant="subtle" icon="pencil-square" wire:navigate title="Edit Produk" />
@@ -168,9 +168,11 @@
             </table>
         </div>
 
+        @if($products->hasPages())
         <div class="p-4 border-t border-zinc-200 dark:border-zinc-800">
             {{ $products->links() }}
         </div>
+        @endif
     </flux:card>
 
     <!-- Modal Pratinjau Barcode Produk -->
@@ -192,7 +194,7 @@
         </div>
 
         <div class="text-xs text-zinc-400">
-            Barcode vektor SVG tajam siap dipindai menggunakan scanner USB/Bluetooth.
+            Barcode siap dipindai dengan alat pemindai kasir.
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-2 pt-2">

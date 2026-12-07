@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $website
  * @property string|null $footer_struk
  * @property string $ukuran_kertas
+ * @property string|null $escpos_printer_name
  * @property int $kasir_max_refund
  * @property string|null $sync_server_url
  * @property string|null $sync_api_token
@@ -38,6 +39,7 @@ class StoreProfile extends Model
         'website',
         'footer_struk',
         'ukuran_kertas',
+        'escpos_printer_name',
         'kasir_max_refund',
         'sync_server_url',
         'sync_api_token',
@@ -140,6 +142,7 @@ class StoreProfile extends Model
             'website' => null,
             'footer_struk' => 'Barang yang sudah dibeli tidak dapat ditukar/dikembalikan',
             'ukuran_kertas' => '58mm',
+            'escpos_printer_name' => null,
             'kasir_max_refund' => 50000,
         ]);
     }

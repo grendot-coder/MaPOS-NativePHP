@@ -3,14 +3,14 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-3 border-b border-zinc-200 dark:border-zinc-800">
         <div>
             <flux:heading size="xl" level="1">Laporan Stok & Evaluasi Aset</flux:heading>
-            <flux:subheading>Pemantauan nilai modal barang, potensi omzet retail, dan peringatan dini stok menipis.</flux:subheading>
+            <flux:subheading>Pemantauan nilai modal barang, potensi omzet jual, dan peringatan dini stok menipis.</flux:subheading>
         </div>
         <div class="flex items-center gap-2">
             <flux:button type="button" wire:click="exportCsv" variant="subtle" size="sm" icon="arrow-down-tray">
-                Export Excel (.csv)
+                Unduh Excel (.csv)
             </flux:button>
             <flux:button href="{{ route('admin.stok.penyesuaian') }}" variant="primary" size="sm" icon="adjustments-horizontal" wire:navigate>
-                + Penyesuaian Stok
+                Penyesuaian Stok
             </flux:button>
         </div>
     </div>
@@ -32,7 +32,7 @@
         <!-- Potensi Omzet Retail -->
         <div class="p-3.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm space-y-1">
             <div class="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                <span>Potensi Omzet Retail</span>
+                <span>Potensi Omzet Jual</span>
                 <flux:icon name="banknotes" class="size-4 text-emerald-600 dark:text-emerald-400" />
             </div>
             <div class="text-2xl font-black font-mono text-emerald-600 dark:text-emerald-400">
@@ -119,12 +119,12 @@
                         <th class="py-2.5 px-3">Produk & Barcode</th>
                         <th class="py-2.5 px-3">Golongan</th>
                         <th class="py-2.5 px-3 text-right">Harga Beli</th>
-                        <th class="py-2.5 px-3 text-right">Harga Retail</th>
+                        <th class="py-2.5 px-3 text-right">Harga Jual</th>
                         <th class="py-2.5 px-3 text-center">Etalase</th>
                         <th class="py-2.5 px-3 text-center">Gudang</th>
                         <th class="py-2.5 px-3 text-center">Total Stok</th>
                         <th class="py-2.5 px-3 text-center">Status</th>
-                        <th class="py-2.5 px-3 text-center">Aksi</th>
+                        <th class="py-2.5 px-3 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800 font-mono">
@@ -165,7 +165,7 @@
                                     <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono text-zinc-500 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">[Aman]</span>
                                 @endif
                             </td>
-                            <td class="py-2 px-3 text-center font-sans">
+                            <td class="py-2 px-3 text-right font-sans">
                                 <flux:button
                                     href="{{ route('admin.stok.penyesuaian', ['productId' => $p->id]) }}"
                                     size="xs"
@@ -173,7 +173,7 @@
                                     icon="adjustments-horizontal"
                                     wire:navigate
                                 >
-                                    Opname
+                                    Sesuaikan
                                 </flux:button>
                             </td>
                         </tr>

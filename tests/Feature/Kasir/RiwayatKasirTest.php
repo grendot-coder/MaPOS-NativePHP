@@ -83,7 +83,7 @@ test('kasir can open receipt modal to reprint receipt', function () {
         ->assertSet('showReceiptModal', true)
         ->assertSet('selectedSaleId', $sale->id)
         ->assertSee('TRX-REPRINT-01')
-        ->assertSee('SALINAN / REPRINT');
+        ->assertSee('SALINAN STRUK');
 });
 
 test('kasir can reset date filter with setToday and reprint dropship label', function () {

@@ -37,10 +37,10 @@
 
             <flux:sidebar.group heading="Operasional" class="grid">
                 <flux:sidebar.item icon="shopping-cart" :href="route('kasir.pos')" :current="request()->routeIs('kasir.pos')" wire:navigate>
-                    Layar Kasir (POS)
+                    Layar Kasir
                 </flux:sidebar.item>
                 <flux:sidebar.item icon="arrow-down-tray" :href="route('admin.pembelian.index')" :current="request()->routeIs('admin.pembelian.*')" wire:navigate>
-                    Pembelian (Restock)
+                    Pembelian &amp; Kulakan
                 </flux:sidebar.item>
                 <flux:sidebar.item icon="banknotes" :href="route('admin.pengeluaran.index')" :current="request()->routeIs('admin.pengeluaran.index')" wire:navigate>
                     Pengeluaran & Kasbon
@@ -64,7 +64,7 @@
                     Data Karyawan
                 </flux:sidebar.item>
                 <flux:sidebar.item icon="wallet" :href="route('admin.penggajian.index')" :current="request()->routeIs('admin.penggajian.*')" wire:navigate>
-                    Penggajian (Payroll)
+                    Penggajian Karyawan
                 </flux:sidebar.item>
             </flux:sidebar.group>
 
@@ -94,13 +94,13 @@
                     Profil Toko
                 </flux:sidebar.item>
                 <flux:sidebar.item icon="arrow-path" :href="route('admin.sinkronisasi.index')" :current="request()->routeIs('admin.sinkronisasi.*')" wire:navigate>
-                    Sinkronisasi & Backup DB
+                    Sinkronisasi &amp; Cadangan Data
                 </flux:sidebar.item>
             </flux:sidebar.group>
             @else
             <flux:sidebar.group heading="Menu Kasir" class="grid">
                 <flux:sidebar.item icon="shopping-cart" :href="route('kasir.pos')" :current="request()->routeIs('kasir.pos')" wire:navigate>
-                    Layar Kasir (POS)
+                    Layar Kasir
                 </flux:sidebar.item>
                 <flux:sidebar.item icon="clock" :href="route('kasir.riwayat')" :current="request()->routeIs('kasir.riwayat')" wire:navigate>
                     Riwayat Transaksi Saya
@@ -116,10 +116,10 @@
 
         <div class="px-3 py-2 text-xs text-zinc-400">
             <div class="font-semibold text-zinc-500">MaPOS v1.1.2</div>
-            <div>Role: <span class="capitalize font-medium text-indigo-500">{{ auth()->user()->role?->label() ?? 'Pengguna' }}</span></div>
+            <div>Peran: <span class="capitalize font-medium text-indigo-500">{{ auth()->user()->role?->label() ?? 'Pengguna' }}</span></div>
         </div>
 
-        <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
+        <x-desktop-user-menu class="hidden lg:block" />
     </flux:sidebar>
 
     <!-- Mobile User Menu -->
@@ -153,7 +153,7 @@
 
                 <flux:menu.radio.group>
                     <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>
-                        {{ __('Settings') }}
+                        Pengaturan Akun
                     </flux:menu.item>
                 </flux:menu.radio.group>
 
@@ -167,7 +167,7 @@
                         icon="arrow-right-start-on-rectangle"
                         class="w-full cursor-pointer"
                         data-test="logout-button">
-                        {{ __('Log out') }}
+                        Keluar
                     </flux:menu.item>
                 </form>
             </flux:menu>

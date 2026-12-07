@@ -13,8 +13,8 @@
                 <div class="rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl shadow-zinc-950/5 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/40 sm:p-8">
                     <!-- Brand Header -->
                     <div class="mb-6 flex items-center justify-between border-b border-zinc-100 pb-5 dark:border-zinc-800/80">
-                        <a href="{{ route('home') }}" class="group flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-lg" wire:navigate>
-                            <span class="flex size-10 items-center justify-center rounded-xl bg-zinc-900 text-white shadow-sm transition-colors group-hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:group-hover:bg-zinc-200 p-2">
+                        <div class="flex items-center gap-3">
+                            <span class="flex size-10 items-center justify-center rounded-xl bg-zinc-900 text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-900 p-2">
                                 <x-app-logo-icon class="size-6" />
                             </span>
                             <div>
@@ -22,14 +22,10 @@
                                     MaPOS
                                 </div>
                                 <div class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
-                                    Retail Point of Sale
+                                    Sistem Kasir &amp; Manajemen Toko
                                 </div>
                             </div>
-                        </a>
-
-                        <a href="{{ route('home') }}" class="text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors" wire:navigate>
-                            &larr; Beranda
-                        </a>
+                        </div>
                     </div>
 
                     <div class="flex flex-col gap-5">

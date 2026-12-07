@@ -2,15 +2,15 @@
     <!-- Header Halaman -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <flux:heading size="xl" level="1">Pembelian & Restock Barang</flux:heading>
-            <flux:subheading>Catat faktur masuk dari supplier / agen kulakan untuk menambah stok gudang & etalase secara otomatis.</flux:subheading>
+            <flux:heading size="xl" level="1">Pembelian &amp; Restock Barang</flux:heading>
+            <flux:subheading>Catat faktur masuk dari supplier / agen kulakan untuk menambah stok gudang &amp; etalase secara otomatis.</flux:subheading>
         </div>
         <div class="flex items-center gap-2">
             <flux:button type="button" wire:click="openSupplierModal" variant="subtle" icon="user-plus">
-                + Supplier Baru
+                Supplier Baru
             </flux:button>
             <flux:button :href="route('admin.pembelian.create')" variant="primary" icon="plus" wire:navigate class="bg-indigo-600 hover:bg-indigo-700">
-                + Faktur Kulakan Baru
+                Faktur Kulakan Baru
             </flux:button>
         </div>
     </div>
@@ -25,7 +25,7 @@
             <div class="text-2xl font-bold font-mono text-zinc-900 dark:text-zinc-100">
                 {{ number_format($totalFaktur, 0, ',', '.') }} <span class="text-xs font-normal text-zinc-500">faktur</span>
             </div>
-            <div class="text-[11px] text-zinc-400">Periode: {{ date('F Y', strtotime($filterBulan . '-01')) }}</div>
+            <div class="text-[11px] text-zinc-400">Periode: {{ \Carbon\Carbon::parse($filterBulan . '-01')->translatedFormat('F Y') }}</div>
         </div>
 
         <div class="p-3.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm space-y-1">
@@ -88,7 +88,7 @@
                         <th class="p-3 text-right">Total Faktur</th>
                         <th class="p-3 text-center">Status</th>
                         <th class="p-3">Diterima Oleh</th>
-                        <th class="p-3 text-center">Aksi</th>
+                        <th class="p-3 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
@@ -126,7 +126,7 @@
                                 @if($p->jatuh_tempo)
                                 @php $isOverdue = $p->jatuh_tempo->isPast() && ! $p->jatuh_tempo->isToday(); @endphp
                                 <div class="text-[10px] font-mono {{ $isOverdue ? 'text-rose-600 font-bold' : 'text-zinc-400' }}">
-                                    JT: {{ $p->jatuh_tempo->format('d/m/Y') }}
+                                    Jatuh Tempo: {{ $p->jatuh_tempo->format('d/m/Y') }}
                                 </div>
                                 @endif
                             </div>
@@ -135,34 +135,37 @@
                         <td class="p-3 font-mono text-[11px] text-zinc-500">
                             {{ $p->user->name ?? '-' }}
                         </td>
-                        <td class="p-3 text-center space-x-1">
+                        <td class="p-3 text-right space-x-1">
                             @if($p->status_pembayaran === 'hutang')
-                            <button
+                            <flux:button
                                 type="button"
                                 wire:click="openDebtModal('{{ $p->id }}')"
-                                class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded border border-indigo-300 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 transition"
+                                size="xs"
+                                variant="subtle"
+                                icon="banknotes"
                                 title="Bayar Cicilan / Pelunasan">
-                                <flux:icon name="banknotes" class="size-3.5" />
-                                <span>Cicil</span>
-                            </button>
-                            <button
+                                Cicil
+                            </flux:button>
+                            <flux:button
                                 type="button"
                                 wire:click="markAsPaid('{{ $p->id }}')"
                                 wire:confirm="Tandai faktur #{{ $p->no_faktur }} sudah LUNAS dibayar ke supplier?"
-                                class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 transition"
+                                size="xs"
+                                variant="subtle"
+                                icon="check"
                                 title="Tandai Lunas">
-                                <flux:icon name="check" class="size-3.5" />
-                                <span>Lunasi</span>
-                            </button>
+                                Lunasi
+                            </flux:button>
                             @endif
-                            <button
+                            <flux:button
                                 type="button"
                                 wire:click="showDetail('{{ $p->id }}')"
-                                class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 transition"
+                                size="xs"
+                                variant="subtle"
+                                icon="eye"
                                 title="Lihat Rincian Faktur">
-                                <flux:icon name="eye" class="size-3.5" />
-                                <span>Rincian</span>
-                            </button>
+                                Rincian
+                            </flux:button>
                         </td>
                     </tr>
                     @empty
@@ -194,7 +197,7 @@
                         FAKTUR #{{ $selectedPurchase->no_faktur }}
                     </div>
                     <div class="text-xs text-zinc-500">
-                        {{ $selectedPurchase->tanggal->format('d F Y') }} &bull; Supplier: <span class="font-semibold text-zinc-700 dark:text-zinc-300">{{ $selectedPurchase->nama_supplier }}</span>
+                        {{ $selectedPurchase->tanggal->translatedFormat('d F Y') }} &bull; Supplier: <span class="font-semibold text-zinc-700 dark:text-zinc-300">{{ $selectedPurchase->nama_supplier }}</span>
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
@@ -221,7 +224,7 @@
                             <th class="p-2">Kode</th>
                             <th class="p-2">Nama Barang</th>
                             <th class="p-2 text-center">Masuk Ke</th>
-                            <th class="p-2 text-center">Qty</th>
+                            <th class="p-2 text-center">Jumlah</th>
                             <th class="p-2 text-right">Harga Modal Beli</th>
                             <th class="p-2 text-right">Subtotal</th>
                         </tr>
@@ -318,7 +321,7 @@
                 </div>
 
                 <div>
-                    <label class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Nama Sales / Kontak PIC</label>
+                    <label class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Nama Sales / Kontak</label>
                     <flux:input wire:model="supplierKontak" placeholder="Nama sales atau agen" size="sm" />
                 </div>
 
@@ -359,7 +362,7 @@
                 <div>
                     <label class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Metode Pembayaran *</label>
                     <select wire:model="debtPaymentMethod" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2">
-                        <option value="cash">Tunai (Cash)</option>
+                        <option value="cash">Tunai</option>
                         <option value="transfer">Transfer Bank</option>
                     </select>
                 </div>

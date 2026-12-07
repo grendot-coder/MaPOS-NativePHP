@@ -7,7 +7,7 @@
         </div>
         <div class="flex items-center gap-2">
             <flux:button href="{{ route('admin.stok.penyesuaian') }}" variant="primary" size="sm" icon="adjustments-horizontal" wire:navigate>
-                + Penyesuaian Stok
+                Penyesuaian Stok
             </flux:button>
         </div>
     </div>
@@ -44,7 +44,7 @@
             <div class="text-2xl font-bold font-mono text-zinc-900 dark:text-zinc-100">
                 {{ number_format($totalRecords) }}
             </div>
-            <div class="text-[11px] text-zinc-400">Log transaksi tersimpan</div>
+            <div class="text-[11px] text-zinc-400">Catatan perubahan stok tersimpan</div>
         </div>
     </div>
 
