@@ -1,6 +1,6 @@
-<div class="space-y-5">
+<div class="space-y-6">
     <!-- Header Halaman: Bersih & Profesional -->
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3 border-b border-zinc-200 dark:border-zinc-800">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b border-zinc-200 dark:border-zinc-800">
         <div>
             <flux:heading size="xl" level="1">Profil Toko & Struk Kasir</flux:heading>
             <flux:subheading class="mt-0.5">
@@ -16,9 +16,9 @@
         <form wire:submit="save" class="lg:col-span-7 space-y-4">
 
             <!-- Card: Identitas Utama Toko -->
-            <div class="bg-white dark:bg-zinc-900 rounded border border-zinc-200 dark:border-zinc-800 p-4 space-y-3">
+            <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 shadow-xs p-4 space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-zinc-100 dark:border-zinc-800">
-                    <flux:icon name="building-storefront" class="size-4 text-zinc-500" />
+                    <flux:icon name="building-storefront" class="size-4 text-zinc-600 dark:text-zinc-400" />
                     <h2 class="text-xs font-bold text-zinc-800 dark:text-zinc-200 uppercase tracking-wide">
                         Informasi Utama Gerai
                     </h2>
@@ -26,28 +26,30 @@
 
                 <div class="space-y-3">
                     <div class="space-y-1">
-                        <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                        <label for="pt-nama-toko" class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                             Nama Toko / Minimarket: <span class="text-rose-500">*</span>
                         </label>
                         <input
+                            id="pt-nama-toko"
                             type="text"
                             wire:model.live.debounce.300ms="nama_toko"
                             placeholder="Contoh: MAPOS MINIMARKET"
-                            class="w-full py-2 px-3 text-sm rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100 font-medium">
+                            class="w-full py-2 px-3 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400 font-medium">
                         @error('nama_toko')
                             <p class="text-xs text-rose-600 dark:text-rose-400 font-mono">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div class="space-y-1">
-                        <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                        <label for="pt-slogan" class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                             Slogan / Deskripsi Baris Ke-2:
                         </label>
                         <input
+                            id="pt-slogan"
                             type="text"
                             wire:model.live.debounce.300ms="slogan"
                             placeholder="Contoh: Sistem Kasir & Manajemen POS"
-                            class="w-full py-1.5 px-3 text-xs rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100">
+                            class="w-full py-1.5 px-3 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400">
                         @error('slogan')
                             <p class="text-xs text-rose-600 dark:text-rose-400 font-mono">{{ $message }}</p>
                         @enderror
@@ -55,28 +57,30 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div class="space-y-1">
-                            <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                            <label for="pt-telepon" class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                                 Nomor Telepon / WhatsApp:
                             </label>
                             <input
+                                id="pt-telepon"
                                 type="text"
                                 wire:model.live.debounce.300ms="telepon"
                                 placeholder="Contoh: (085) 555-555-555"
-                                class="w-full py-1.5 px-3 text-xs font-mono rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100">
+                                class="w-full py-1.5 px-3 text-xs font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400">
                             @error('telepon')
                                 <p class="text-xs text-rose-600 dark:text-rose-400 font-mono">{{ $message }}</p>
                             @enderror
                         </div>
 
                         <div class="space-y-1">
-                            <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                            <label for="pt-email" class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                                 Alamat Email:
                             </label>
                             <input
+                                id="pt-email"
                                 type="email"
                                 wire:model.live.debounce.300ms="email"
                                 placeholder="Contoh: kasir@mapos.id"
-                                class="w-full py-1.5 px-3 text-xs rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100">
+                                class="w-full py-1.5 px-3 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400">
                             @error('email')
                                 <p class="text-xs text-rose-600 dark:text-rose-400 font-mono">{{ $message }}</p>
                             @enderror
@@ -86,23 +90,24 @@
             </div>
 
             <!-- Card: Alamat Lengkap Toko -->
-            <div class="bg-white dark:bg-zinc-900 rounded border border-zinc-200 dark:border-zinc-800 p-4 space-y-3">
+            <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 shadow-xs p-4 space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-zinc-100 dark:border-zinc-800">
-                    <flux:icon name="map-pin" class="size-4 text-zinc-500" />
+                    <flux:icon name="map-pin" class="size-4 text-zinc-600 dark:text-zinc-400" />
                     <h2 class="text-xs font-bold text-zinc-800 dark:text-zinc-200 uppercase tracking-wide">
                         Alamat Fisik Toko
                     </h2>
                 </div>
 
                 <div class="space-y-1">
-                    <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                    <label for="pt-alamat" class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                         Alamat Lengkap (Tercetak di Struk):
                     </label>
                     <textarea
+                        id="pt-alamat"
                         wire:model.live.debounce.300ms="alamat"
                         rows="2"
                         placeholder="Contoh: Jl. Soedirman No. 10 - Telp: (085) 555-555-555"
-                        class="w-full py-2 px-3 text-xs rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100"></textarea>
+                        class="w-full py-2 px-3 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400"></textarea>
                     @error('alamat')
                         <p class="text-xs text-rose-600 dark:text-rose-400 font-mono">{{ $message }}</p>
                     @enderror
@@ -110,9 +115,9 @@
             </div>
 
             <!-- Card: Konfigurasi Struk Thermal Kasir -->
-            <div class="bg-white dark:bg-zinc-900 rounded border border-zinc-200 dark:border-zinc-800 p-4 space-y-3">
+            <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 shadow-xs p-4 space-y-3">
                 <div class="flex items-center gap-2 pb-2 border-b border-zinc-100 dark:border-zinc-800">
-                    <flux:icon name="printer" class="size-4 text-zinc-500" />
+                    <flux:icon name="printer" class="size-4 text-zinc-600 dark:text-zinc-400" />
                     <h2 class="text-xs font-bold text-zinc-800 dark:text-zinc-200 uppercase tracking-wide">
                         Format Struk Nota Kasir
                     </h2>
@@ -120,60 +125,64 @@
 
                 <div class="space-y-3">
                     <div class="space-y-1">
-                        <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                        <label for="pt-footer" class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                             Catatan Kaki Struk (Footer Nota):
                         </label>
                         <textarea
+                            id="pt-footer"
                             wire:model.live.debounce.300ms="footer_struk"
                             rows="2"
                             placeholder="Contoh: Barang yang sudah dibeli tidak dapat ditukar/dikembalikan. Terima kasih atas kunjungan Anda!"
-                            class="w-full py-2 px-3 text-xs rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100"></textarea>
+                            class="w-full py-2 px-3 text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400"></textarea>
                         @error('footer_struk')
                             <p class="text-xs text-rose-600 dark:text-rose-400 font-mono">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div class="space-y-1.5">
-                        <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                        <span class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                             Lebar Kertas Printer Struk:
-                        </label>
-                        <div class="grid grid-cols-2 gap-3">
-                            <label class="flex items-center gap-2.5 p-3 rounded border cursor-pointer transition {{ $ukuran_kertas === '58mm' ? 'bg-zinc-50 dark:bg-zinc-800/80 border-zinc-900 dark:border-zinc-100' : 'border-zinc-200 dark:border-zinc-700' }}">
+                        </span>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label for="pt-paper-58" class="flex items-center gap-2.5 p-3 rounded-lg border cursor-pointer transition {{ $ukuran_kertas === '58mm' ? 'bg-zinc-50 dark:bg-zinc-800/80 border-zinc-900 dark:border-zinc-100' : 'border-zinc-200 dark:border-zinc-700' }}">
                                 <input
+                                    id="pt-paper-58"
                                     type="radio"
                                     wire:model.live="ukuran_kertas"
                                     value="58mm"
-                                    class="text-zinc-900 dark:text-zinc-100 focus:ring-0">
+                                    class="accent-emerald-700 text-emerald-700 focus:ring-emerald-600">
                                 <div>
                                     <div class="text-xs font-bold text-zinc-900 dark:text-zinc-100 font-mono">58mm (Kecil)</div>
-                                    <div class="text-[11px] text-zinc-500">Printer thermal portable/Bluetooth</div>
+                                    <div class="text-[11px] text-zinc-600 dark:text-zinc-400">Printer thermal portable/Bluetooth</div>
                                 </div>
                             </label>
 
-                            <label class="flex items-center gap-2.5 p-3 rounded border cursor-pointer transition {{ $ukuran_kertas === '80mm' ? 'bg-zinc-50 dark:bg-zinc-800/80 border-zinc-900 dark:border-zinc-100' : 'border-zinc-200 dark:border-zinc-700' }}">
+                            <label for="pt-paper-80" class="flex items-center gap-2.5 p-3 rounded-lg border cursor-pointer transition {{ $ukuran_kertas === '80mm' ? 'bg-zinc-50 dark:bg-zinc-800/80 border-zinc-900 dark:border-zinc-100' : 'border-zinc-200 dark:border-zinc-700' }}">
                                 <input
+                                    id="pt-paper-80"
                                     type="radio"
                                     wire:model.live="ukuran_kertas"
                                     value="80mm"
-                                    class="text-zinc-900 dark:text-zinc-100 focus:ring-0">
+                                    class="accent-emerald-700 text-emerald-700 focus:ring-emerald-600">
                                 <div>
                                     <div class="text-xs font-bold text-zinc-900 dark:text-zinc-100 font-mono">80mm (Standar Kasir)</div>
-                                    <div class="text-[11px] text-zinc-500">Printer kasir desktop USB/LAN</div>
+                                    <div class="text-[11px] text-zinc-600 dark:text-zinc-400">Printer kasir desktop USB/LAN</div>
                                 </div>
                             </label>
                         </div>
                     </div>
 
                     <div class="space-y-1.5 pt-2 border-t border-zinc-100 dark:border-zinc-800">
-                        <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                        <label for="pt-escpos" class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                             Nama Share Printer Thermal USB (Opsional):
                         </label>
                         <div class="flex flex-col sm:flex-row gap-2">
                             <input
+                                id="pt-escpos"
                                 type="text"
                                 wire:model.live.debounce.300ms="escpos_printer_name"
                                 placeholder="Contoh: POS58 atau \\127.0.0.1\POS58"
-                                class="flex-1 py-1.5 px-3 text-xs font-mono rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100">
+                                class="flex-1 py-1.5 px-3 text-xs font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400">
                             @if(filled($escpos_printer_name))
                             <flux:button
                                 type="button"
@@ -186,24 +195,25 @@
                             </flux:button>
                             @endif
                         </div>
-                        <p class="text-[11px] text-zinc-500">Aktifkan <strong>Share this printer</strong> pada pengaturan printer USB Windows, lalu ketik nama share-nya di sini. Kosongkan jika hanya memakai Print Standard browser.</p>
+                        <p class="text-[11px] text-zinc-600 dark:text-zinc-400">Aktifkan <strong>Share this printer</strong> pada pengaturan printer USB Windows, lalu ketik nama share-nya di sini. Kosongkan jika hanya memakai Print Standard browser.</p>
                         @error('escpos_printer_name')
                             <p class="text-xs text-rose-600 dark:text-rose-400 font-mono">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div class="space-y-1 pt-2 border-t border-zinc-100 dark:border-zinc-800">
-                        <label class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                        <label for="pt-max-refund" class="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                             Batas Maksimal Refund Kasir (Rp):
                         </label>
                         <input
+                            id="pt-max-refund"
                             type="number"
                             min="0"
                             step="5000"
                             wire:model="kasir_max_refund"
                             placeholder="50000"
-                            class="w-full py-1.5 px-3 text-xs font-mono rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100">
-                        <p class="text-[11px] text-zinc-500">Kasir hanya dapat memproses retur penjualan jika memiliki shift aktif dan total refund tidak melebihi nominal ini. Isi <span class="font-mono font-bold">0</span> untuk menonaktifkan.</p>
+                            class="w-full py-1.5 px-3 text-xs font-mono tabular-nums rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400">
+                        <p class="text-[11px] text-zinc-600 dark:text-zinc-400">Kasir hanya dapat memproses retur penjualan jika memiliki shift aktif dan total refund tidak melebihi nominal ini. Isi <span class="font-mono font-bold">0</span> untuk menonaktifkan.</p>
                         @error('kasir_max_refund')
                             <p class="text-xs text-rose-600 dark:text-rose-400 font-mono">{{ $message }}</p>
                         @enderror
@@ -227,7 +237,7 @@
         <div class="lg:col-span-5 space-y-3">
             <div class="flex items-center justify-between pb-1">
                 <div class="flex items-center gap-1.5 text-xs font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wide">
-                    <flux:icon name="eye" class="size-4 text-zinc-500" />
+                    <flux:icon name="eye" class="size-4 text-zinc-600 dark:text-zinc-400" />
                     <span>Pratinjau Struk Kasir</span>
                 </div>
                 <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">

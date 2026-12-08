@@ -3,6 +3,8 @@
 use App\Enums\UserRole;
 use App\Livewire\Kasir\PosIndex;
 use App\Models\CashShift;
+use App\Models\Employee;
+use App\Models\Jabatan;
 use App\Models\Pengeluaran;
 use App\Models\Product;
 use App\Models\Sale;
@@ -13,38 +15,97 @@ beforeEach(function () {
     $this->seed();
 });
 
-test('kasir sees shift indicator and can open shift with starting cash and officer name', function () {
+test('kasir sees shift indicator and opens shift automatically under own account without employee picker', function () {
     $kasir = User::where('role', UserRole::Kasir)->first();
 
-    // Verify initial state has no active shift
+    // Verify initial state has no active shift and employee picker is hidden for kasir
     Livewire::actingAs($kasir)
         ->test(PosIndex::class)
         ->assertSee('Buka Shift Kasir')
-        ->set('namaPetugasInput', 'Rina')
+        ->call('openShiftModal')
+        ->assertDontSee('Pilih dari Master Karyawan')
+        ->set('namaPetugasInput', 'Rina') // tampered value must be ignored for kasir
         ->set('saldoAwalInput', 150000)
         ->set('catatanShift', 'Shift Pagi Reguler')
         ->call('openShift')
         ->assertSet('showOpenShiftModal', false)
         ->assertSee('150.000')
-        ->assertSee('Rina');
+        ->assertSee($kasir->name);
 
     $shift = CashShift::where('user_id', $kasir->id)->where('status', 'open')->first();
     expect($shift)->not->toBeNull();
-    expect($shift->nama_petugas)->toEqual('Rina');
+    expect($shift->nama_petugas)->toEqual($kasir->name);
     expect((float) $shift->saldo_awal)->toEqual(150000.0);
 });
 
-test('kasir must provide officer name when opening a shift', function () {
-    $kasir = User::where('role', UserRole::Kasir)->first();
+test('kasir with linked employee cannot pick another employee when opening shift', function () {
+    $kasirSatu = User::create([
+        'name' => 'Kasir Satu User',
+        'email' => 'kasir.satu.shift@mapos.test',
+        'password' => 'password',
+        'role' => UserRole::Kasir,
+        'email_verified_at' => now(),
+    ]);
 
-    Livewire::actingAs($kasir)
+    $kasirDua = User::create([
+        'name' => 'Kasir Dua User',
+        'email' => 'kasir.dua.shift@mapos.test',
+        'password' => 'password',
+        'role' => UserRole::Kasir,
+        'email_verified_at' => now(),
+    ]);
+
+    $jabatan = Jabatan::first() ?? Jabatan::create([
+        'kode_jabatan' => 'KSR',
+        'nama_jabatan' => 'Kasir',
+        'gaji_pokok_default' => 2000000,
+        'tunjangan_default' => 200000,
+    ]);
+
+    $ownEmployee = Employee::create([
+        'kode_karyawan' => 'EMP-K1',
+        'jabatan_id' => $jabatan->id,
+        'user_id' => $kasirSatu->id,
+        'nama' => 'Kasir Satu Resmi',
+        'status_aktif' => true,
+    ]);
+
+    $otherEmployee = Employee::create([
+        'kode_karyawan' => 'EMP-K2',
+        'jabatan_id' => $jabatan->id,
+        'user_id' => $kasirDua->id,
+        'nama' => 'Kasir Dua Lain',
+        'status_aktif' => true,
+    ]);
+
+    Livewire::actingAs($kasirSatu)
+        ->test(PosIndex::class)
+        ->call('openShiftModal')
+        ->assertSet('selectedShiftEmployeeId', $ownEmployee->id)
+        ->assertSet('namaPetugasInput', 'Kasir Satu Resmi')
+        ->set('selectedShiftEmployeeId', $otherEmployee->id)
+        ->assertSet('selectedShiftEmployeeId', $ownEmployee->id)
+        ->set('namaPetugasInput', 'Kasir Dua Lain')
+        ->set('saldoAwalInput', 100000)
+        ->call('openShift');
+
+    $shift = CashShift::where('user_id', $kasirSatu->id)->where('status', 'open')->first();
+    expect($shift)->not->toBeNull();
+    expect($shift->employee_id)->toBe($ownEmployee->id);
+    expect($shift->nama_petugas)->toBe('Kasir Satu Resmi');
+});
+
+test('admin must provide officer name when opening a shift manually', function () {
+    $admin = User::where('role', UserRole::Admin)->first();
+
+    Livewire::actingAs($admin)
         ->test(PosIndex::class)
         ->set('namaPetugasInput', '')
         ->set('saldoAwalInput', 100000)
         ->call('openShift')
         ->assertHasErrors(['namaPetugasInput' => 'required']);
 
-    expect(CashShift::where('user_id', $kasir->id)->where('status', 'open')->count())->toBe(0);
+    expect(CashShift::where('user_id', $admin->id)->where('status', 'open')->count())->toBe(0);
 });
 
 test('kasir cannot open multiple active shifts simultaneously', function () {

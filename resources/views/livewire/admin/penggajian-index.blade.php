@@ -16,16 +16,16 @@
         }
     </style>
 
-    <div class="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-800">
         <div>
             <flux:heading size="xl" level="1">Penggajian Karyawan</flux:heading>
             <flux:subheading>Buat slip gaji bulanan untuk kasir &amp; staf toko, potong kasbon otomatis, dan catat ke pengeluaran kas.</flux:subheading>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <flux:button href="{{ route('admin.karyawan.index') }}" variant="subtle" icon="identification" wire:navigate>
                 Data Karyawan
             </flux:button>
-            <input type="month" wire:model.live="filterBulan" class="text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 font-mono" />
+            <input aria-label="Pilih bulan penggajian" type="month" wire:model.live="filterBulan" class="text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2 font-mono" />
             <flux:button type="button" wire:click="openCreateModal" variant="primary" icon="plus">
                 Buat Slip Gaji
             </flux:button>
@@ -33,27 +33,27 @@
     </div>
 
     <div class="no-print grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div class="p-3.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm space-y-1">
-            <div class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Total Gaji Bersih Periode</div>
-            <div class="text-2xl font-bold font-mono text-zinc-900 dark:text-zinc-100">Rp {{ number_format($totalGajiPeriode, 0, ',', '.') }}</div>
-            <div class="text-[11px] text-zinc-400">Periode {{ \Carbon\Carbon::parse($filterBulan . '-01')->translatedFormat('F Y') }}</div>
+        <div class="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs space-y-1">
+            <div class="text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Total Gaji Bersih Periode</div>
+            <div class="text-2xl font-bold font-mono tabular-nums text-zinc-900 dark:text-zinc-100">Rp {{ number_format($totalGajiPeriode, 0, ',', '.') }}</div>
+            <div class="text-[11px] text-zinc-600 dark:text-zinc-400">Periode {{ \Carbon\Carbon::parse($filterBulan . '-01')->translatedFormat('F Y') }}</div>
         </div>
-        <div class="p-3.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm space-y-1">
-            <div class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Kasbon Terpotong</div>
-            <div class="text-2xl font-bold font-mono text-amber-600 dark:text-amber-400">Rp {{ number_format($totalPotonganKasbon, 0, ',', '.') }}</div>
-            <div class="text-[11px] text-zinc-400">Otomatis dari catatan kasbon</div>
+        <div class="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs space-y-1">
+            <div class="text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Kasbon Terpotong</div>
+            <div class="text-2xl font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400">Rp {{ number_format($totalPotonganKasbon, 0, ',', '.') }}</div>
+            <div class="text-[11px] text-zinc-600 dark:text-zinc-400">Otomatis dari catatan kasbon</div>
         </div>
-        <div class="p-3.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm space-y-1">
-            <div class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Sudah Dibayarkan</div>
-            <div class="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400">Rp {{ number_format($totalDibayar, 0, ',', '.') }}</div>
-            <div class="text-[11px] text-zinc-400">Masuk buku pengeluaran gaji</div>
+        <div class="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs space-y-1">
+            <div class="text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Sudah Dibayarkan</div>
+            <div class="text-2xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">Rp {{ number_format($totalDibayar, 0, ',', '.') }}</div>
+            <div class="text-[11px] text-zinc-600 dark:text-zinc-400">Masuk buku pengeluaran gaji</div>
         </div>
     </div>
 
-    <div class="no-print bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden shadow-sm">
+    <div class="no-print bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden shadow-xs">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs whitespace-nowrap">
-                <thead class="bg-zinc-100 dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700 text-zinc-500 uppercase font-semibold text-[11px]">
+                <thead class="bg-zinc-50 dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 uppercase font-semibold text-[11px]">
                     <tr>
                         <th class="p-3">No. Slip</th>
                         <th class="p-3">Karyawan & Jabatan</th>
@@ -64,27 +64,27 @@
                         <th class="p-3 text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800 font-mono">
+                <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
                     @forelse($payrolls as $pr)
                     <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition">
-                        <td class="p-3 font-bold text-zinc-900 dark:text-zinc-100">{{ $pr->no_slip }}</td>
-                        <td class="p-3 font-sans">
+                        <td class="p-3 font-mono font-bold text-zinc-900 dark:text-zinc-100">{{ $pr->no_slip }}</td>
+                        <td class="p-3">
                             <div class="font-semibold text-zinc-900 dark:text-zinc-100">{{ $pr->employee?->nama ?? '-' }}</div>
-                            <div class="text-[11px] text-zinc-400">{{ $pr->employee?->jabatan?->nama_jabatan ?? '-' }}</div>
+                            <div class="text-[11px] text-zinc-600 dark:text-zinc-400">{{ $pr->employee?->jabatan?->nama_jabatan ?? '-' }}</div>
                         </td>
-                        <td class="p-3 text-right">Rp {{ number_format($pr->gaji_pokok + $pr->tunjangan + $pr->bonus, 0, ',', '.') }}</td>
-                        <td class="p-3 text-right text-amber-600">- Rp {{ number_format($pr->potongan_kasbon + $pr->potongan_lain, 0, ',', '.') }}</td>
-                        <td class="p-3 text-right font-bold text-zinc-900 dark:text-zinc-100">Rp {{ number_format($pr->total_diterima, 0, ',', '.') }}</td>
+                        <td class="p-3 text-right font-mono tabular-nums">Rp {{ number_format($pr->gaji_pokok + $pr->tunjangan + $pr->bonus, 0, ',', '.') }}</td>
+                        <td class="p-3 text-right font-mono tabular-nums text-amber-700 dark:text-amber-400">- Rp {{ number_format($pr->potongan_kasbon + $pr->potongan_lain, 0, ',', '.') }}</td>
+                        <td class="p-3 text-right font-mono tabular-nums font-bold text-zinc-900 dark:text-zinc-100">Rp {{ number_format($pr->total_diterima, 0, ',', '.') }}</td>
                         <td class="p-3 text-center">
                             @if($pr->status === 'dibayar')
-                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">DIBAYAR</span>
+                            <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">DIBAYAR</span>
                             @else
-                            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">DRAF</span>
+                            <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">DRAF</span>
                             @endif
                         </td>
-                        <td class="p-3 text-right font-sans space-x-1">
+                        <td class="p-3 text-right space-x-1">
                             @if($pr->status === 'draft')
-                            <flux:button type="button" wire:click="payPayroll('{{ $pr->id }}')" wire:confirm="Tandai slip {{ $pr->no_slip }} sudah dibayar & catat pengeluaran kas?" size="xs" variant="primary" icon="banknotes" class="bg-emerald-600 hover:bg-emerald-700">
+                            <flux:button type="button" wire:click="payPayroll('{{ $pr->id }}')" wire:confirm="Tandai slip {{ $pr->no_slip }} sudah dibayar & catat pengeluaran kas?" size="xs" variant="primary" icon="banknotes" class="bg-emerald-700 hover:bg-emerald-800 text-white">
                                 Bayar
                             </flux:button>
                             @endif
@@ -95,7 +95,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="p-8 text-center text-zinc-400 font-sans">Belum ada slip gaji pada periode {{ $filterBulan }}.</td>
+                        <td colspan="7" class="p-8 text-center text-zinc-600 dark:text-zinc-400">Belum ada slip gaji pada periode {{ $filterBulan }}.</td>
                     </tr>
                     @endforelse
                 </tbody>
@@ -114,47 +114,47 @@
         </div>
 
         @error('payrollError')
-        <div class="p-2.5 rounded border border-rose-300 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 text-xs">{{ $message }}</div>
+        <div class="p-2.5 rounded-lg border border-rose-300 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 text-xs">{{ $message }}</div>
         @enderror
 
         <form wire:submit="savePayroll" class="space-y-3 text-xs">
             <div>
-                <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Pilih Karyawan *</label>
-                <select wire:model.live="selectedEmployeeId" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2" required>
+                <label for="pay-emp" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Pilih Karyawan *</label>
+                <select id="pay-emp" wire:model.live="selectedEmployeeId" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2" required>
                     <option value="">-- Pilih Karyawan Aktif --</option>
                     @foreach($activeEmployees as $emp)
                     <option value="{{ $emp->id }}">{{ $emp->nama }} ({{ $emp->jabatan?->nama_jabatan ?? '-' }})</option>
                     @endforeach
                 </select>
-                @error('selectedEmployeeId') <span class="text-rose-500 text-[11px]">{{ $message }}</span> @enderror
+                @error('selectedEmployeeId') <span class="text-rose-600 dark:text-rose-400 text-[11px]">{{ $message }}</span> @enderror
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                    <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Gaji Pokok (Rp) *</label>
-                    <flux:input type="number" step="1000" min="0" wire:model.live="gaji_pokok" size="sm" class="font-mono" required />
+                    <label for="pay-gaji" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Gaji Pokok (Rp) *</label>
+                    <flux:input id="pay-gaji" type="number" step="1000" min="0" wire:model.live="gaji_pokok" size="sm" class="font-mono" required />
                 </div>
                 <div>
-                    <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Tunjangan (Rp) *</label>
-                    <flux:input type="number" step="1000" min="0" wire:model.live="tunjangan" size="sm" class="font-mono" required />
+                    <label for="pay-tunj" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Tunjangan (Rp) *</label>
+                    <flux:input id="pay-tunj" type="number" step="1000" min="0" wire:model.live="tunjangan" size="sm" class="font-mono" required />
                 </div>
                 <div>
-                    <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Bonus / Lembur (Rp)</label>
-                    <flux:input type="number" step="1000" min="0" wire:model.live="bonus" size="sm" class="font-mono" />
+                    <label for="pay-bonus" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Bonus / Lembur (Rp)</label>
+                    <flux:input id="pay-bonus" type="number" step="1000" min="0" wire:model.live="bonus" size="sm" class="font-mono" />
                 </div>
                 <div>
-                    <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Potongan Lain (Rp)</label>
-                    <flux:input type="number" step="1000" min="0" wire:model.live="potongan_lain" size="sm" class="font-mono" />
+                    <label for="pay-pot" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Potongan Lain (Rp)</label>
+                    <flux:input id="pay-pot" type="number" step="1000" min="0" wire:model.live="potongan_lain" size="sm" class="font-mono" />
                 </div>
             </div>
 
-            <div class="p-3 rounded border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 space-y-1.5 font-mono">
+            <div class="p-3 rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 space-y-1.5">
                 <div class="flex justify-between">
                     <span>Kasbon Belum Dipotong ({{ $filterBulan }}):</span>
-                    <span class="font-bold text-amber-700 dark:text-amber-300">Rp {{ number_format($previewKasbon, 0, ',', '.') }}</span>
+                    <span class="font-mono tabular-nums font-bold text-amber-800 dark:text-amber-300">Rp {{ number_format($previewKasbon, 0, ',', '.') }}</span>
                 </div>
-                <label class="flex items-center gap-2 font-sans cursor-pointer text-[11px]">
-                    <input type="checkbox" wire:model.live="potongKasbonOtomatis" class="rounded border-zinc-300 text-indigo-600" />
+                <label for="pay-potong-kasbon" class="flex items-center gap-2 cursor-pointer text-[11px]">
+                    <input id="pay-potong-kasbon" type="checkbox" wire:model.live="potongKasbonOtomatis" class="rounded border-zinc-300 dark:border-zinc-600 accent-emerald-700 text-emerald-700 focus:ring-emerald-600" />
                     <span>Potong kasbon otomatis pada slip ini</span>
                 </label>
             </div>
@@ -162,19 +162,19 @@
             @php
                 $netPreview = max(0, (float)$gaji_pokok + (float)$tunjangan + (float)$bonus - ($potongKasbonOtomatis ? $previewKasbon : 0) - (float)$potongan_lain);
             @endphp
-            <div class="p-3 rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 flex justify-between items-center font-mono">
+            <div class="p-3 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 flex justify-between items-center">
                 <span class="font-bold">Total Gaji Diterima:</span>
-                <span class="text-base font-black text-emerald-600 dark:text-emerald-400">Rp {{ number_format($netPreview, 0, ',', '.') }}</span>
+                <span class="text-base font-mono tabular-nums font-black text-emerald-700 dark:text-emerald-400">Rp {{ number_format($netPreview, 0, ',', '.') }}</span>
             </div>
 
-            <label class="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" wire:model="bayarLangsung" class="rounded border-zinc-300 text-emerald-600" />
+            <label for="pay-langsung" class="flex items-center gap-2 cursor-pointer">
+                <input id="pay-langsung" type="checkbox" wire:model="bayarLangsung" class="rounded border-zinc-300 dark:border-zinc-600 accent-emerald-700 text-emerald-700 focus:ring-emerald-600" />
                 <span>Langsung tandai <strong>DIBAYAR</strong> & catat ke Pengeluaran Gaji</span>
             </label>
 
             <div>
-                <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Catatan (Opsional)</label>
-                <flux:input wire:model="catatan" size="sm" placeholder="Contoh: Bonus kerajinan" />
+                <label for="pay-catatan" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Catatan (Opsional)</label>
+                <flux:input id="pay-catatan" wire:model="catatan" size="sm" placeholder="Contoh: Bonus kerajinan" />
             </div>
 
             <div class="flex justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">

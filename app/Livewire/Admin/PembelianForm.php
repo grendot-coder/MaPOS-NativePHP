@@ -271,11 +271,11 @@ class PembelianForm extends Component
         $searchResults = collect();
         if (strlen(trim($this->searchProduct)) >= 2) {
             $q = trim($this->searchProduct);
-            $searchResults = Product::where('status_aktif', true)
-                ->where(function ($query) use ($q) {
-                    $query->where('nama', 'like', "%{$q}%")
-                        ->orWhere('kode_produk', 'like', "%{$q}%");
-                })
+            $searchResults = Product::where(function ($query) use ($q) {
+                $query->where('nama', 'like', "%{$q}%")
+                    ->orWhere('kode_produk', 'like', "%{$q}%");
+            })
+                ->orderBy('nama')
                 ->limit(8)
                 ->get();
         }

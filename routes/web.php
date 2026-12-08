@@ -25,6 +25,8 @@ use App\Livewire\Admin\SyncIndex;
 use App\Livewire\Kasir\PosIndex as KasirPosIndex;
 use App\Livewire\Kasir\RiwayatPenjualan;
 use Illuminate\Support\Facades\Route;
+use Livewire\Mechanisms\FrontendAssets\FrontendAssets;
+use Livewire\Mechanisms\HandleRequests\EndpointResolver;
 
 Route::get('/', function () {
     if (auth()->check()) {
@@ -83,3 +85,10 @@ Route::middleware(['auth', 'verified', 'role:kasir,admin'])
     });
 
 require __DIR__.'/settings.php';
+
+// Keep both minified and unminified Livewire script routes available so a cached
+// route file built with APP_DEBUG=false never 404s when served with APP_DEBUG=true.
+Route::get(
+    EndpointResolver::scriptPath(minified: config('app.debug')),
+    [FrontendAssets::class, 'returnJavaScriptAsFile']
+);

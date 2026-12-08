@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
     @include('partials.head')
 </head>
 
-<body class="min-h-screen bg-white dark:bg-zinc-800">
-    <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+<body class="min-h-screen bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
+    <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
         <flux:sidebar.header>
             <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
             <flux:sidebar.collapse class="lg:hidden" />
@@ -114,9 +114,9 @@
 
         <flux:spacer />
 
-        <div class="px-3 py-2 text-xs text-zinc-400">
-            <div class="font-semibold text-zinc-500">MaPOS v1.1.2</div>
-            <div>Peran: <span class="capitalize font-medium text-indigo-500">{{ auth()->user()->role?->label() ?? 'Pengguna' }}</span></div>
+        <div class="px-3 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+            <div class="font-semibold text-zinc-700 dark:text-zinc-300">MaPOS v1.1.2</div>
+            <div>Peran: <span class="capitalize font-semibold text-emerald-700 dark:text-emerald-400">{{ auth()->user()->role?->label() ?? 'Pengguna' }}</span></div>
         </div>
 
         <x-desktop-user-menu class="hidden lg:block" />

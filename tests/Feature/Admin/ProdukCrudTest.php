@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Livewire\Admin\GolonganIndex;
 use App\Livewire\Admin\ProdukForm;
 use App\Livewire\Admin\ProdukIndex;
 use App\Models\Golongan;
@@ -209,4 +210,40 @@ test('produk create route supports copy query param from produk index duplicate 
         ->get(route('admin.produk.create', ['copy' => $source->id]))
         ->assertOk()
         ->assertSee($source->nama);
+});
+
+test('replacing copied product name with a different keyword re-enables recommendations', function () {
+    $admin = User::where('role', UserRole::Admin)->first();
+    $indomie = Product::where('nama', 'like', '%Indomie%')->first();
+    $aqua = Product::where('nama', 'like', '%Aqua%')->first();
+    expect($indomie)->not->toBeNull();
+    expect($aqua)->not->toBeNull();
+
+    Livewire::actingAs($admin)
+        ->test(ProdukForm::class)
+        ->set('nama', 'Indo')
+        ->call('applyTemplate', $indomie->id)
+        ->assertSet('showNameSuggestions', false)
+        ->set('nama', 'Aqua')
+        ->assertSet('copiedFromName', null)
+        ->assertSet('showNameSuggestions', true)
+        ->assertSee($aqua->nama);
+});
+
+test('golongan create recommends next 2-digit code avoiding soft deleted codes', function () {
+    $admin = User::where('role', UserRole::Admin)->first();
+    $maxCode = Golongan::orderBy('kode_golongan', 'desc')->value('kode_golongan');
+    $nextCode = str_pad((string) ((int) $maxCode + 1), 2, '0', STR_PAD_LEFT);
+    $expectedAfterDeleted = str_pad((string) ((int) $maxCode + 2), 2, '0', STR_PAD_LEFT);
+
+    $deleted = Golongan::create([
+        'kode_golongan' => $nextCode,
+        'nama_golongan' => 'Kategori Terhapus',
+    ]);
+    $deleted->delete();
+
+    Livewire::actingAs($admin)
+        ->test(GolonganIndex::class)
+        ->call('create')
+        ->assertSet('kode_golongan', $expectedAfterDeleted);
 });

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Product;
 use Picqer\Barcode\BarcodeGeneratorHTML;
 use Picqer\Barcode\BarcodeGeneratorSVG;
 
@@ -73,6 +74,26 @@ class BarcodeService
         $checkDigit = $this->calculateEan13CheckDigit($digits12);
 
         return $digits12.$checkDigit;
+    }
+
+    /**
+     * Buat kode internal EAN-13 berikutnya yang belum dipakai produk lain (termasuk soft-deleted).
+     */
+    public function generateNextInternalCode(string $golonganId, string $kodeGolongan, ?string $skipCode = null): string
+    {
+        $sequence = Product::withTrashed()
+            ->where('golongan_id', $golonganId)
+            ->count() + 1;
+
+        do {
+            $candidate = $this->generateInternalCode($kodeGolongan, $sequence);
+            $sequence++;
+        } while (
+            ($skipCode !== null && $candidate === $skipCode)
+            || Product::withTrashed()->where('kode_produk', $candidate)->exists()
+        );
+
+        return $candidate;
     }
 
     /**

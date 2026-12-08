@@ -132,21 +132,55 @@ class PosIndex extends Component
         }
     }
 
-    public function openShiftModal(): void
+    /**
+     * Resolve fixed shift identity for non-admin kasir accounts.
+     *
+     * @return array{employee_id: ?string, nama_petugas: string}
+     */
+    protected function resolveOwnShiftIdentity(): array
     {
-        $this->resetValidation();
-        $linkedEmployee = Employee::where('user_id', auth()->id())
+        $user = auth()->user();
+        $linkedEmployee = Employee::where('user_id', $user?->id)
             ->where('status_aktif', true)
             ->first();
 
-        $this->selectedShiftEmployeeId = $linkedEmployee?->id;
-        $this->namaPetugasInput = $linkedEmployee?->nama ?? '';
+        return [
+            'employee_id' => $linkedEmployee?->id,
+            'nama_petugas' => $linkedEmployee?->nama ?: (string) ($user?->name ?? 'Kasir'),
+        ];
+    }
+
+    public function openShiftModal(): void
+    {
+        $this->resetValidation();
+
+        if (! auth()->user()?->isAdmin()) {
+            $identity = $this->resolveOwnShiftIdentity();
+            $this->selectedShiftEmployeeId = $identity['employee_id'];
+            $this->namaPetugasInput = $identity['nama_petugas'];
+        } else {
+            $linkedEmployee = Employee::where('user_id', auth()->id())
+                ->where('status_aktif', true)
+                ->first();
+
+            $this->selectedShiftEmployeeId = $linkedEmployee?->id;
+            $this->namaPetugasInput = $linkedEmployee?->nama ?? '';
+        }
+
         $this->catatanShift = '';
         $this->showOpenShiftModal = true;
     }
 
     public function updatedSelectedShiftEmployeeId(?string $value): void
     {
+        if (! auth()->user()?->isAdmin()) {
+            $identity = $this->resolveOwnShiftIdentity();
+            $this->selectedShiftEmployeeId = $identity['employee_id'];
+            $this->namaPetugasInput = $identity['nama_petugas'];
+
+            return;
+        }
+
         if (blank($value)) {
             return;
         }
@@ -173,6 +207,12 @@ class PosIndex extends Component
             }
 
             return;
+        }
+
+        if (! auth()->user()?->isAdmin()) {
+            $identity = $this->resolveOwnShiftIdentity();
+            $this->selectedShiftEmployeeId = $identity['employee_id'];
+            $this->namaPetugasInput = $identity['nama_petugas'];
         }
 
         $this->validate([
@@ -891,10 +931,14 @@ class PosIndex extends Component
 
         $nextTransactionNumber = $saleService->generateTransactionNumber();
 
-        $activeEmployees = Employee::with('jabatan')
-            ->where('status_aktif', true)
-            ->orderBy('nama')
-            ->get();
+        $isAdmin = (bool) auth()->user()?->isAdmin();
+
+        $activeEmployees = $isAdmin
+            ? Employee::with('jabatan')
+                ->where('status_aktif', true)
+                ->orderBy('nama')
+                ->get()
+            : collect();
 
         $activeDropshippers = Dropshipper::where('status_aktif', true)
             ->orderBy('nama')
@@ -905,6 +949,7 @@ class PosIndex extends Component
             'selectedCustomer' => $selectedCustomer,
             'customerResults' => $customerResults,
             'midtransConfigured' => app(MidtransService::class)->isConfigured(),
+            'isAdmin' => $isAdmin,
             'activeEmployees' => $activeEmployees,
             'activeDropshippers' => $activeDropshippers,
             'activeShift' => $activeShift,

@@ -1,5 +1,5 @@
 <div class="space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-800">
         <div>
             <flux:heading size="xl" level="1">Akun Pengguna & Kasir</flux:heading>
             <flux:subheading>Kelola akun login Admin & Kasir agar dapat ditautkan ke Data Karyawan.</flux:subheading>
@@ -15,13 +15,13 @@
     </div>
 
     <flux:card class="p-3">
-        <flux:input wire:model.live.debounce.300ms="search" placeholder="Cari nama atau email login..." icon="magnifying-glass" size="sm" clearable />
+        <flux:input wire:model.live.debounce.300ms="search" aria-label="Cari nama atau email login" placeholder="Cari nama atau email login..." icon="magnifying-glass" size="sm" clearable />
     </flux:card>
 
-    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden shadow-sm">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden shadow-xs">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs whitespace-nowrap">
-                <thead class="bg-zinc-100 dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700 text-zinc-500 uppercase font-semibold text-[11px]">
+                <thead class="bg-zinc-50 dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 uppercase font-semibold text-[11px]">
                     <tr>
                         <th class="p-3">Nama Akun</th>
                         <th class="p-3">Email Login</th>
@@ -35,12 +35,12 @@
                         <td class="p-3 font-semibold text-zinc-900 dark:text-zinc-100">
                             {{ $u->name }}
                             @if($u->id === auth()->id())
-                            <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400 font-semibold">Saya</span>
+                            <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 font-semibold">Saya</span>
                             @endif
                         </td>
                         <td class="p-3 font-mono text-zinc-600 dark:text-zinc-300">{{ $u->email }}</td>
                         <td class="p-3 text-center">
-                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold {{ $u->isAdmin() ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' }}">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold {{ $u->isAdmin() ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300' }}">
                                 {{ $u->role?->label() ?? 'Kasir' }}
                             </span>
                         </td>
@@ -53,7 +53,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="4" class="p-8 text-center text-zinc-400">Tidak ada akun pengguna yang cocok.</td>
+                        <td colspan="4" class="p-8 text-center text-zinc-600 dark:text-zinc-400">Tidak ada akun pengguna yang cocok.</td>
                     </tr>
                     @endforelse
                 </tbody>
@@ -69,33 +69,33 @@
 
         <form wire:submit="save" class="space-y-3 text-xs">
             <div>
-                <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Nama Tampilan *</label>
-                <flux:input wire:model="name" size="sm" placeholder="Contoh: Kasir Shift Sore" required />
-                @error('name') <span class="text-rose-500 text-[11px]">{{ $message }}</span> @enderror
+                <label for="usr-name" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Nama Tampilan *</label>
+                <flux:input id="usr-name" wire:model="name" size="sm" placeholder="Contoh: Kasir Shift Sore" required />
+                @error('name') <span class="text-rose-600 dark:text-rose-400 text-[11px]">{{ $message }}</span> @enderror
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                    <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Email Login *</label>
-                    <flux:input type="email" wire:model="email" size="sm" placeholder="kasir2@contoh.com" required />
-                    @error('email') <span class="text-rose-500 text-[11px]">{{ $message }}</span> @enderror
+                    <label for="usr-email" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Email Login *</label>
+                    <flux:input id="usr-email" type="email" wire:model="email" size="sm" placeholder="kasir2@contoh.com" required />
+                    @error('email') <span class="text-rose-600 dark:text-rose-400 text-[11px]">{{ $message }}</span> @enderror
                 </div>
                 <div>
-                    <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">Peran *</label>
-                    <select wire:model="role" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2">
+                    <label for="usr-role" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Peran *</label>
+                    <select id="usr-role" wire:model="role" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 px-3 py-2">
                         <option value="kasir">Kasir (Hanya Layar Kasir)</option>
                         <option value="admin">Admin (Akses Penuh)</option>
                     </select>
-                    @error('role') <span class="text-rose-500 text-[11px]">{{ $message }}</span> @enderror
+                    @error('role') <span class="text-rose-600 dark:text-rose-400 text-[11px]">{{ $message }}</span> @enderror
                 </div>
             </div>
 
             <div>
-                <label class="block font-medium text-zinc-600 dark:text-zinc-300 mb-1">
+                <label for="usr-pass" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">
                     Kata Sandi {{ $isEditing ? '(Kosongkan jika tidak diubah)' : '*' }}
                 </label>
-                <flux:input type="password" wire:model="password" size="sm" placeholder="Minimal 6 karakter" :required="! $isEditing" />
-                @error('password') <span class="text-rose-500 text-[11px]">{{ $message }}</span> @enderror
+                <flux:input id="usr-pass" type="password" wire:model="password" size="sm" placeholder="Minimal 6 karakter" :required="! $isEditing" />
+                @error('password') <span class="text-rose-600 dark:text-rose-400 text-[11px]">{{ $message }}</span> @enderror
             </div>
 
             <div class="flex justify-end gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">

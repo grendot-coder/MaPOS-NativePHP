@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\StoreProfile;
 use App\Services\BarcodeService;
 use Flux\Flux;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -41,23 +42,23 @@ class BarcodePrintLabel extends Component
         $this->storeName = StoreProfile::getProfile()->nama_toko;
 
         $productId = $product_id ?? request()->query('product_id');
-        $code = request()->query('code');
+        $code = trim((string) request()->query('code', ''));
 
         if ($productId) {
             $this->addToQueue($productId, $service);
-        } elseif ($code) {
+        } elseif ($code !== '') {
             $product = Product::where('kode_produk', $code)->first();
             if ($product) {
                 $this->addToQueue($product->id, $service);
             } else {
-                $svg = $service->renderSvg($code, 2, 45);
-                $this->printQueue['custom_'.$code] = [
-                    'id' => 'custom_'.$code,
+                $key = 'custom_'.md5($code);
+                $this->printQueue[$key] = [
+                    'id' => $key,
                     'kode_produk' => $code,
                     'nama' => 'Barcode: '.$code,
                     'harga_retail' => 0,
                     'copies' => 5,
-                    'svg' => $svg,
+                    'svg' => $service->renderSvg($code, 2, 45),
                 ];
                 try {
                     Flux::toast(variant: 'success', text: "Barcode [{$code}] ditambahkan ke antrean cetak.");
@@ -75,7 +76,7 @@ class BarcodePrintLabel extends Component
         }
 
         if (isset($this->printQueue[$productId])) {
-            $this->printQueue[$productId]['copies'] += 1;
+            $this->printQueue[$productId]['copies'] = min(100, $this->printQueue[$productId]['copies'] + 1);
         } else {
             $svg = $service->renderSvg($product->kode_produk, 2, 45);
 
@@ -98,14 +99,8 @@ class BarcodePrintLabel extends Component
 
     public function addAllFiltered(BarcodeService $service): void
     {
-        $products = Product::query()
-            ->when($this->search, function ($q, $search) {
-                $q->where('nama', 'like', "%{$search}%")
-                    ->orWhere('kode_produk', 'like', "%{$search}%");
-            })
-            ->when($this->selectedGolongan, fn ($q, $g) => $q->where('golongan_id', $g))
-            ->limit(20)
-            ->get();
+        $products = $this->filteredProductsQuery()->limit(30)->get();
+        $added = 0;
 
         foreach ($products as $product) {
             if (! isset($this->printQueue[$product->id])) {
@@ -117,11 +112,12 @@ class BarcodePrintLabel extends Component
                     'copies' => 3,
                     'svg' => $service->renderSvg($product->kode_produk, 2, 45),
                 ];
+                $added++;
             }
         }
 
         try {
-            Flux::toast(variant: 'success', text: count($products).' produk ditambahkan ke antrean cetak.');
+            Flux::toast(variant: 'success', text: "{$added} produk ditambahkan ke antrean cetak.");
         } catch (\Throwable) {
             // Silently continue
         }
@@ -144,24 +140,46 @@ class BarcodePrintLabel extends Component
         }
     }
 
+    public function updatedPrintQueue(mixed $value, string $key): void
+    {
+        if (str_ends_with($key, '.copies')) {
+            $id = substr($key, 0, -strlen('.copies'));
+            if (isset($this->printQueue[$id])) {
+                $this->printQueue[$id]['copies'] = max(1, min(100, (int) $value));
+            }
+        }
+    }
+
+    /**
+     * @return Builder<Product>
+     */
+    protected function filteredProductsQuery()
+    {
+        $search = trim($this->search);
+
+        return Product::query()
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('nama', 'like', "%{$search}%")
+                        ->orWhere('kode_produk', 'like', "%{$search}%");
+                });
+            })
+            ->when($this->selectedGolongan, fn ($q, $g) => $q->where('golongan_id', $g))
+            ->orderBy('nama');
+    }
+
     public function render()
     {
         $golongans = Golongan::orderBy('kode_golongan')->get();
 
-        $availableProducts = Product::query()
-            ->when($this->search, function ($q, $search) {
-                $q->where('nama', 'like', "%{$search}%")
-                    ->orWhere('kode_produk', 'like', "%{$search}%");
-            })
-            ->when($this->selectedGolongan, fn ($q, $g) => $q->where('golongan_id', $g))
-            ->orderBy('nama')
-            ->limit(10)
+        $availableProducts = $this->filteredProductsQuery()
+            ->limit(30)
             ->get();
 
         // Hitung total seluruh stiker yang akan dicetak
         $totalStickers = 0;
         foreach ($this->printQueue as $item) {
-            $totalStickers += $item['copies'];
+            $totalStickers += max(1, (int) ($item['copies'] ?? 1));
         }
 
         return view('livewire.admin.barcode-print-label', [

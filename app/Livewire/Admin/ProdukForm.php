@@ -125,6 +125,13 @@ class ProdukForm extends Component
             return;
         }
 
+        if ($this->copiedFromName !== null) {
+            $leadingWord = strtok(trim($this->copiedFromName), ' ') ?: '';
+            if ($leadingWord !== '' && ! str_starts_with(mb_strtolower(trim($this->nama)), mb_strtolower($leadingWord))) {
+                $this->copiedFromName = null;
+            }
+        }
+
         $this->showNameSuggestions = ! $this->isEditing
             && $this->copiedFromName === null
             && strlen(trim($this->nama)) >= 2;
@@ -191,9 +198,8 @@ class ProdukForm extends Component
             return;
         }
 
-        // Tentukan nomor urut berikutnya berdasarkan produk di golongan ini
-        $count = Product::where('golongan_id', $golongan->id)->count() + 1;
-        $this->kode_produk = $service->generateInternalCode($golongan->kode_golongan, $count, 0);
+        // Tentukan nomor urut berikutnya yang belum terpakai di database
+        $this->kode_produk = $service->generateNextInternalCode($golongan->id, $golongan->kode_golongan, $this->kode_produk);
 
         $this->checkBarcodeValidity();
         Flux::toast(variant: 'success', text: "Kode barcode internal EAN-13 berhasil dibuat: {$this->kode_produk}");

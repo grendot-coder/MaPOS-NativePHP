@@ -4,7 +4,7 @@
             <h1 class="text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
                 Masuk ke Sistem
             </h1>
-            <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+            <p class="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
                 Masuk menggunakan akun kasir atau admin.
             </p>
         </div>
@@ -54,7 +54,7 @@
                     variant="primary"
                     data-test="login-button"
                     ::disabled="submitting"
-                    class="w-full h-10 bg-emerald-600 hover:bg-emerald-700 text-white">
+                    class="w-full min-h-11 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">
                     <span x-show="!submitting">Masuk</span>
                     <span x-show="submitting" x-cloak>Memverifikasi...</span>
                 </flux:button>

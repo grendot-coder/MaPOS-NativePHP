@@ -12,21 +12,29 @@ if not exist ".env" (
     exit /b 1
 )
 
-copy /y ".env" ".env.build.bak" >nul
-powershell -NoProfile -Command "$c = Get-Content '.env' -Raw; $c = $c -replace '(?m)^APP_ENV=.*', 'APP_ENV=production' -replace '(?m)^APP_DEBUG=.*', 'APP_DEBUG=false' -replace '(?m)^DB_DATABASE=.*\r?\n?', ''; Set-Content -Path '.env' -Value $c -NoNewline"
+if not exist ".env.build.bak" copy /y ".env" ".env.build.bak" >nul
+powershell -NoProfile -Command "$c = Get-Content '.env.build.bak' -Raw; $c = $c -replace '(?m)^APP_ENV=.*', 'APP_ENV=production' -replace '(?m)^APP_DEBUG=.*', 'APP_DEBUG=false' -replace '(?m)^DB_DATABASE=.*\r?\n?', ''; Set-Content -Path '.env' -Value $c -NoNewline"
 call php artisan optimize:clear >nul 2>&1
 if exist "vendor\nativephp\desktop\resources\build\app" rmdir /s /q "vendor\nativephp\desktop\resources\build\app" >nul 2>&1
+if exist "nativephp\electron\dist\win-unpacked" rmdir /s /q "nativephp\electron\dist\win-unpacked" >nul 2>&1
+if exist "nativephp\electron\dist\win-unpacked.tmp" rmdir /s /q "nativephp\electron\dist\win-unpacked.tmp" >nul 2>&1
 
 call php artisan native:build
 set "BUILD_ERR=%ERRORLEVEL%"
 
-move /y ".env.build.bak" ".env" >nul
+if exist ".env.build.bak" move /y ".env.build.bak" ".env" >nul
 call php artisan optimize:clear >nul 2>&1
 
 if not "%BUILD_ERR%"=="0" (
     echo [ERROR] NativePHP build failed!
     pause
     exit /b %BUILD_ERR%
+)
+
+if not exist "nativephp\electron\dist\win-unpacked\mapos.exe" (
+    echo [ERROR] Electron build incomplete: mapos.exe not found in nativephp\electron\dist\win-unpacked!
+    pause
+    exit /b 1
 )
 
 echo ====================================================
