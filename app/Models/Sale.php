@@ -122,6 +122,6 @@ class Sale extends Model
             return $this->cashShift->nama_petugas;
         }
 
-        return $this->kasir->name ?? 'Kasir';
+        return $this->kasir?->name ?? 'Kasir';
     }
 }

@@ -10,6 +10,7 @@ use App\Models\Golongan;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
+use App\Models\SaleReturn;
 use App\Models\SaleReturnItem;
 use App\Models\StockMovement;
 use App\Models\StoreProfile;
@@ -674,6 +675,22 @@ class SyncTest extends TestCase
             ->call('saveSyncConfig')
             ->assertHasErrors(['syncApiToken']);
 
+        // Changing port on same local host without custom token succeeds without re-entering default token
+        Livewire::actingAs($admin)
+            ->test(SyncIndex::class)
+            ->call('openSyncConfig')
+            ->set('syncServerUrl', 'http://127.0.0.1:8000')
+            ->set('syncBranchId', 'branch-utama')
+            ->set('syncBranchName', 'Cabang Utama')
+            ->set('syncApiToken', '')
+            ->set('adminPassword', 'password')
+            ->call('saveSyncConfig')
+            ->assertHasNoErrors()
+            ->assertSet('showSyncConfigModal', false);
+
+        // Reset back for HTTPS test
+        StoreProfile::getProfile()->update(['sync_server_url' => null]);
+
         // Valid HTTPS save stores encrypted token and updates SyncService + branch doc prefixes
         Livewire::actingAs($admin)
             ->test(SyncIndex::class)
@@ -708,5 +725,600 @@ class SyncTest extends TestCase
         $rtj = app(ReturnService::class)->generateSaleReturnNumber();
         $this->assertStringStartsWith('TRX-CAB2-', $trx);
         $this->assertStringStartsWith('RTJ-CAB2-', $rtj);
+    }
+
+    public function test_sync_batch_matches_existing_records_by_unique_keys_and_remaps_foreign_keys(): void
+    {
+        $user = User::factory()->create();
+        $serverGolongan = Golongan::create(['kode_golongan' => '01', 'nama_golongan' => 'Server Golongan']);
+        $serverProduct = Product::create([
+            'kode_produk' => 'PRD-SYNC-01',
+            'nama' => 'Produk Server Lama',
+            'golongan_id' => $serverGolongan->id,
+            'satuan' => 'pcs',
+            'harga_beli' => 3000,
+            'harga_retail' => 5000,
+            'stok' => 10,
+        ]);
+
+        $clientGolonganId = (string) Str::uuid();
+        $clientProductId = (string) Str::uuid();
+        $clientSaleId = (string) Str::uuid();
+        $clientItemId = (string) Str::uuid();
+
+        $response = $this->withToken($this->apiToken)
+            ->postJson('/api/sync/batch', [
+                'golongans' => [[
+                    'id' => $clientGolonganId,
+                    'kode_golongan' => '01',
+                    'nama_golongan' => 'Alat Tulis/Station',
+                ]],
+                'products' => [[
+                    'id' => $clientProductId,
+                    'kode_produk' => 'PRD-SYNC-01',
+                    'nama' => 'Produk Desktop Baru',
+                    'golongan_id' => $clientGolonganId,
+                    'satuan' => 'pcs',
+                    'harga_beli' => 3500,
+                    'harga_retail' => 6000,
+                    'stok_etalase' => 5,
+                    'stok_gudang' => 10,
+                    'stok' => 15,
+                    'min_stok' => 2,
+                ]],
+                'sales' => [[
+                    'id' => $clientSaleId,
+                    'no_transaksi' => 'TRX-SYNC-NATURAL-01',
+                    'waktu' => now()->toIso8601String(),
+                    'total' => 12000,
+                    'bayar' => 12000,
+                    'kembali' => 0,
+                    'items' => [[
+                        'id' => $clientItemId,
+                        'product_id' => $clientProductId,
+                        'kode_produk' => 'PRD-SYNC-01',
+                        'nama_produk' => 'Produk Desktop Baru',
+                        'qty' => 2,
+                        'harga_satuan' => 6000,
+                        'subtotal' => 12000,
+                    ]],
+                ]],
+            ]);
+
+        $response->assertOk()->assertJson([
+            'status' => 'success',
+            'synced_sale_ids' => [$clientSaleId],
+        ]);
+
+        $this->assertDatabaseHas('golongans', [
+            'id' => $serverGolongan->id,
+            'kode_golongan' => '01',
+            'nama_golongan' => 'Alat Tulis/Station',
+        ]);
+        $this->assertDatabaseHas('products', [
+            'id' => $serverProduct->id,
+            'kode_produk' => 'PRD-SYNC-01',
+            'golongan_id' => $serverGolongan->id,
+            'nama' => 'Produk Desktop Baru',
+        ]);
+        $this->assertDatabaseHas('sale_items', [
+            'sale_id' => $clientSaleId,
+            'product_id' => $serverProduct->id,
+            'qty' => 2,
+        ]);
+    }
+
+    public function test_pull_catalog_matches_existing_records_by_unique_keys_without_constraint_error(): void
+    {
+        $localGolongan = Golongan::create(['kode_golongan' => '01', 'nama_golongan' => 'Lokal 01']);
+        $localProduct = Product::create([
+            'kode_produk' => 'PRD-PULL-01',
+            'nama' => 'Produk Lokal',
+            'golongan_id' => $localGolongan->id,
+            'satuan' => 'pcs',
+            'harga_beli' => 1000,
+            'harga_retail' => 2000,
+            'stok' => 5,
+        ]);
+
+        $serverGolonganId = (string) Str::uuid();
+        $serverExistingProductId = (string) Str::uuid();
+        $serverNewProductId = (string) Str::uuid();
+
+        Http::fake([
+            'http://127.0.0.1:8080/api/sync/catalog*' => Http::response([
+                'status' => 'success',
+                'golongans' => [[
+                    'id' => $serverGolonganId,
+                    'kode_golongan' => '01',
+                    'nama_golongan' => 'Alat Tulis/Station',
+                ]],
+                'products' => [
+                    [
+                        'id' => $serverExistingProductId,
+                        'kode_produk' => 'PRD-PULL-01',
+                        'nama' => 'Produk Server Update',
+                        'golongan_id' => $serverGolonganId,
+                        'satuan' => 'pcs',
+                        'harga_beli' => 1500,
+                        'harga_retail' => 2500,
+                        'stok_etalase' => 3,
+                        'stok_gudang' => 7,
+                        'stok' => 10,
+                        'min_stok' => 2,
+                    ],
+                    [
+                        'id' => $serverNewProductId,
+                        'kode_produk' => 'PRD-PULL-02',
+                        'nama' => 'Produk Server Baru',
+                        'golongan_id' => $serverGolonganId,
+                        'satuan' => 'pcs',
+                        'harga_beli' => 4000,
+                        'harga_retail' => 6000,
+                        'stok_etalase' => 4,
+                        'stok_gudang' => 6,
+                        'stok' => 10,
+                        'min_stok' => 1,
+                    ],
+                ],
+                'customers' => [],
+                'dropshippers' => [],
+                'suppliers' => [],
+                'jabatans' => [],
+                'employees' => [],
+            ], 200),
+        ]);
+
+        $result = (new SyncService)->pullCatalog();
+
+        $this->assertTrue($result['success'], $result['message']);
+        $this->assertSame(2, $result['count']);
+        $this->assertDatabaseHas('golongans', [
+            'id' => $localGolongan->id,
+            'kode_golongan' => '01',
+            'nama_golongan' => 'Alat Tulis/Station',
+        ]);
+        $this->assertDatabaseHas('products', [
+            'id' => $localProduct->id,
+            'kode_produk' => 'PRD-PULL-01',
+            'nama' => 'Produk Server Update',
+            'golongan_id' => $localGolongan->id,
+        ]);
+        $this->assertDatabaseHas('products', [
+            'id' => $serverNewProductId,
+            'kode_produk' => 'PRD-PULL-02',
+            'golongan_id' => $localGolongan->id,
+        ]);
+    }
+
+    public function test_pull_catalog_syncs_server_sales_returns_and_shifts_without_double_deducting_stock(): void
+    {
+        config([
+            'sync.server_url' => 'http://server.test',
+            'sync.api_token' => 'test-sync-token',
+        ]);
+
+        $kasir = User::factory()->create([
+            'email' => 'kasir-web@example.com',
+            'role' => 'kasir',
+        ]);
+
+        $golongan = Golongan::create([
+            'kode_golongan' => 'G-SYNC-1',
+            'nama_golongan' => 'ATK',
+        ]);
+
+        $product = Product::create([
+            'kode_produk' => 'PRD-WEB-01',
+            'nama' => 'Pulpen Hitam',
+            'golongan_id' => $golongan->id,
+            'satuan' => 'pcs',
+            'harga_beli' => 2000,
+            'harga_retail' => 4000,
+            'diskon' => 0,
+            'stok_etalase' => 8,
+            'stok_gudang' => 0,
+            'stok' => 8,
+            'min_stok' => 1,
+        ]);
+
+        $shift = CashShift::create([
+            'user_id' => $kasir->id,
+            'nama_petugas' => $kasir->name,
+            'waktu_buka' => now()->subHours(2),
+            'saldo_awal' => 100000,
+            'saldo_akhir_sistem' => 108000,
+            'selisih' => 0,
+            'status' => 'open',
+        ]);
+
+        $sale = Sale::create([
+            'no_transaksi' => 'TRX-WEB-LIVE',
+            'kasir_id' => $kasir->id,
+            'cash_shift_id' => $shift->id,
+            'waktu' => now()->subHour(),
+            'total' => 8000,
+            'bayar' => 10000,
+            'kembali' => 2000,
+            'metode_pembayaran' => 'tunai',
+            'status_pembayaran' => 'lunas',
+            'sisa_piutang' => 0,
+            'poin_didapat' => 0,
+            'poin_dipakai' => 0,
+            'potongan_poin' => 0,
+            'is_dropship' => false,
+        ]);
+
+        SaleItem::create([
+            'sale_id' => $sale->id,
+            'product_id' => $product->id,
+            'kode_produk' => $product->kode_produk,
+            'nama_produk' => $product->nama,
+            'qty' => 2,
+            'harga_satuan' => 4000,
+            'subtotal' => 8000,
+        ]);
+
+        $return = SaleReturn::create([
+            'no_retur' => 'RET-WEB-LIVE',
+            'sale_id' => $sale->id,
+            'user_id' => $kasir->id,
+            'cash_shift_id' => $shift->id,
+            'metode_refund' => 'tunai',
+            'total_refund' => 4000,
+            'alasan' => 'Rusak',
+            'waktu' => now()->subMinutes(15),
+        ]);
+
+        $response = $this->withToken('test-sync-token')->getJson('/api/sync/catalog');
+
+        $response->assertOk()
+            ->assertJsonFragment(['no_transaksi' => 'TRX-WEB-LIVE'])
+            ->assertJsonFragment(['no_retur' => 'RET-WEB-LIVE']);
+
+        $serverPayload = $response->json();
+
+        // Simulate empty desktop database before pulling from server
+        $return->forceDelete();
+        SaleItem::where('sale_id', $sale->id)->delete();
+        $sale->forceDelete();
+        $shift->forceDelete();
+        $product->forceDelete();
+        $golongan->forceDelete();
+
+        Http::fake([
+            'http://server.test/api/sync/catalog*' => Http::response($serverPayload, 200),
+        ]);
+
+        $result = (new SyncService)->pullCatalog();
+
+        $this->assertTrue($result['success']);
+        $this->assertDatabaseHas('products', [
+            'kode_produk' => 'PRD-WEB-01',
+            'stok' => 8,
+        ]);
+        $this->assertDatabaseHas('cash_shifts', [
+            'id' => $shift->id,
+            'user_id' => $kasir->id,
+        ]);
+        $this->assertDatabaseHas('sales', [
+            'no_transaksi' => 'TRX-WEB-LIVE',
+            'kasir_id' => $kasir->id,
+            'cash_shift_id' => $shift->id,
+        ]);
+        $this->assertDatabaseHas('sale_items', [
+            'sale_id' => $sale->id,
+            'product_id' => $product->id,
+            'qty' => 2,
+        ]);
+        $this->assertDatabaseHas('sale_returns', [
+            'no_retur' => 'RET-WEB-LIVE',
+            'sale_id' => $sale->id,
+        ]);
+
+        $pulledSale = Sale::where('no_transaksi', 'TRX-WEB-LIVE')->first();
+        $this->assertNotNull($pulledSale?->synced_at);
+    }
+
+    public function test_sync_batch_does_not_overwrite_newer_server_product_with_older_client_snapshot(): void
+    {
+        config(['sync.api_token' => 'test-sync-token']);
+
+        $kasir = User::factory()->create([
+            'email' => 'kasir@example.com',
+            'role' => 'kasir',
+        ]);
+
+        $golongan = Golongan::create([
+            'kode_golongan' => '01',
+            'nama_golongan' => 'Alat Tulis',
+        ]);
+
+        $product = Product::create([
+            'kode_produk' => 'PRD-01',
+            'nama' => 'Harga Terbaru 8 Des',
+            'golongan_id' => $golongan->id,
+            'satuan' => 'pcs',
+            'harga_beli' => 4000,
+            'harga_retail' => 9000,
+            'diskon' => 0,
+            'stok_etalase' => 8,
+            'stok_gudang' => 0,
+            'stok' => 8,
+            'min_stok' => 1,
+        ]);
+        $product->forceFill(['updated_at' => now()])->saveQuietly();
+
+        $oldTs = now()->subDays(5)->toIso8601String();
+        $clientGolonganId = (string) Str::uuid();
+        $clientProductId = (string) Str::uuid();
+        $clientSaleId = (string) Str::uuid();
+
+        $response = $this->withToken('test-sync-token')->postJson('/api/sync/batch', [
+            'golongans' => [[
+                'id' => $clientGolonganId,
+                'kode_golongan' => '01',
+                'nama_golongan' => 'Alat Tulis Lama',
+                'created_at' => $oldTs,
+                'updated_at' => $oldTs,
+            ]],
+            'products' => [[
+                'id' => $clientProductId,
+                'kode_produk' => 'PRD-01',
+                'nama' => 'Harga Lama 3 Des',
+                'golongan_id' => $clientGolonganId,
+                'satuan' => 'pcs',
+                'harga_beli' => 3000,
+                'harga_retail' => 5000,
+                'diskon' => 0,
+                'stok_etalase' => 20,
+                'stok_gudang' => 0,
+                'stok' => 20,
+                'min_stok' => 1,
+                'created_at' => $oldTs,
+                'updated_at' => $oldTs,
+            ]],
+            'sales' => [[
+                'id' => $clientSaleId,
+                'no_transaksi' => 'TRX-OLD-3DES',
+                'kasir_id' => 999,
+                'kasir_email' => 'kasir@example.com',
+                'waktu' => $oldTs,
+                'total' => 5000,
+                'bayar' => 5000,
+                'kembali' => 0,
+                'metode_pembayaran' => 'tunai',
+                'status_pembayaran' => 'lunas',
+                'sisa_piutang' => 0,
+                'poin_didapat' => 0,
+                'poin_dipakai' => 0,
+                'potongan_poin' => 0,
+                'is_dropship' => false,
+                'created_at' => $oldTs,
+                'updated_at' => $oldTs,
+                'items' => [[
+                    'id' => (string) Str::uuid(),
+                    'product_id' => $clientProductId,
+                    'kode_produk' => 'PRD-01',
+                    'nama_produk' => 'Harga Lama 3 Des',
+                    'qty' => 1,
+                    'harga_satuan' => 5000,
+                    'subtotal' => 5000,
+                ]],
+            ]],
+        ]);
+
+        $response->assertOk();
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'nama' => 'Harga Terbaru 8 Des',
+            'harga_retail' => 9000,
+            'stok' => 7,
+        ]);
+
+        $this->assertDatabaseHas('sales', [
+            'no_transaksi' => 'TRX-OLD-3DES',
+            'kasir_id' => $kasir->id,
+        ]);
+
+        $this->assertDatabaseHas('sale_items', [
+            'product_id' => $product->id,
+            'qty' => 1,
+        ]);
+    }
+
+    public function test_sync_config_allows_changing_port_on_same_host_with_saved_custom_token(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        StoreProfile::getProfile()->update([
+            'sync_server_url' => 'http://127.0.0.1:8080',
+            'sync_api_token' => 'custom-secret-token',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(SyncIndex::class)
+            ->call('openSyncConfig')
+            ->set('syncServerUrl', 'http://127.0.0.1:8000')
+            ->set('syncApiToken', '')
+            ->set('adminPassword', 'password')
+            ->call('saveSyncConfig')
+            ->assertHasNoErrors()
+            ->assertSet('showSyncConfigModal', false);
+
+        $resolved = StoreProfile::resolveSyncConfig();
+        $this->assertSame('http://127.0.0.1:8000', $resolved['server_url']);
+        $this->assertSame('custom-secret-token', $resolved['api_token']);
+    }
+
+    public function test_sync_batch_propagates_soft_deletes_and_handles_sale_return_fk_safely(): void
+    {
+        config(['sync.api_token' => 'test-sync-token']);
+
+        $kasir = User::factory()->create(['email' => 'kasir-retur@example.com', 'role' => UserRole::Kasir]);
+        $golongan = Golongan::create(['kode_golongan' => '01', 'nama_golongan' => 'Umum']);
+        $product = Product::create([
+            'kode_produk' => 'PRD-DEL-01',
+            'nama' => 'Produk Dihapus',
+            'golongan_id' => $golongan->id,
+            'satuan' => 'pcs',
+            'harga_beli' => 1000,
+            'harga_retail' => 2000,
+            'stok_etalase' => 5,
+            'stok_gudang' => 0,
+            'stok' => 5,
+            'min_stok' => 1,
+        ]);
+
+        $serverSale = Sale::create([
+            'no_transaksi' => 'TRX-MATCH-BY-NO',
+            'kasir_id' => $kasir->id,
+            'waktu' => now(),
+            'total' => 2000,
+            'bayar' => 2000,
+            'kembali' => 0,
+            'metode_pembayaran' => 'tunai',
+            'status_pembayaran' => 'lunas',
+            'synced_at' => now(),
+        ]);
+
+        $serverSaleItem = SaleItem::create([
+            'sale_id' => $serverSale->id,
+            'product_id' => $product->id,
+            'kode_produk' => $product->kode_produk,
+            'nama_produk' => $product->nama,
+            'qty' => 1,
+            'harga_satuan' => 2000,
+            'subtotal' => 2000,
+        ]);
+
+        $deletedTs = now()->addMinute()->toIso8601String();
+        $remappedReturnId = (string) Str::uuid();
+        $orphanReturnId = (string) Str::uuid();
+
+        $response = $this->withToken('test-sync-token')->postJson('/api/sync/batch', [
+            'golongans' => [[
+                'id' => $golongan->id,
+                'kode_golongan' => '01',
+                'nama_golongan' => 'Umum',
+                'updated_at' => $deletedTs,
+            ]],
+            'products' => [[
+                'id' => $product->id,
+                'kode_produk' => 'PRD-DEL-01',
+                'nama' => 'Produk Dihapus',
+                'golongan_id' => $golongan->id,
+                'satuan' => 'pcs',
+                'harga_beli' => 1000,
+                'harga_retail' => 2000,
+                'stok_etalase' => 5,
+                'stok_gudang' => 0,
+                'stok' => 5,
+                'min_stok' => 1,
+                'updated_at' => $deletedTs,
+                'deleted_at' => $deletedTs,
+            ]],
+            'sale_returns' => [
+                [
+                    'id' => $orphanReturnId,
+                    'no_retur' => 'RTJ-ORPHAN-01',
+                    'sale_id' => (string) Str::uuid(),
+                    'user_id' => $kasir->id,
+                    'user' => ['email' => $kasir->email],
+                    'metode_refund' => 'tunai',
+                    'total_refund' => 2000,
+                    'waktu' => now()->toIso8601String(),
+                    'items' => [],
+                ],
+                [
+                    'id' => $remappedReturnId,
+                    'no_retur' => 'RTJ-VALID-01',
+                    'sale_id' => (string) Str::uuid(),
+                    'sale' => ['no_transaksi' => 'TRX-MATCH-BY-NO'],
+                    'user_id' => $kasir->id,
+                    'user' => ['email' => $kasir->email],
+                    'metode_refund' => 'tunai',
+                    'total_refund' => 2000,
+                    'waktu' => now()->toIso8601String(),
+                    'items' => [[
+                        'id' => (string) Str::uuid(),
+                        'sale_item_id' => (string) Str::uuid(),
+                        'product_id' => (string) Str::uuid(),
+                        'kode_produk' => 'PRD-DEL-01',
+                        'nama_produk' => 'Produk Dihapus',
+                        'qty' => 1,
+                        'harga_satuan' => 2000,
+                        'subtotal' => 2000,
+                    ]],
+                ],
+            ],
+        ]);
+
+        $response->assertOk();
+        $this->assertSoftDeleted('products', ['id' => $product->id]);
+        $this->assertDatabaseMissing('sale_returns', ['id' => $orphanReturnId]);
+        $this->assertDatabaseHas('sale_returns', [
+            'id' => $remappedReturnId,
+            'sale_id' => $serverSale->id,
+        ]);
+        $this->assertDatabaseHas('sale_return_items', [
+            'sale_return_id' => $remappedReturnId,
+            'sale_item_id' => $serverSaleItem->id,
+            'product_id' => $product->id,
+        ]);
+    }
+
+    public function test_sync_service_blocks_self_loopback_on_web_server(): void
+    {
+        config([
+            'nativephp-internal.running' => false,
+            'sync.server_url' => 'http://127.0.0.1:8000',
+        ]);
+
+        Http::fake();
+
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        Livewire::actingAs($admin)
+            ->withHeaders(['Host' => '127.0.0.1:8000'])
+            ->test(SyncIndex::class)
+            ->call('testConnection')
+            ->assertSet('serverOnline', false)
+            ->assertSee('Server Pusat');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_mapos_sync_command_fails_cleanly_when_offline(): void
+    {
+        config([
+            'nativephp-internal.running' => true,
+            'sync.server_url' => 'http://127.0.0.1:8000',
+            'sync.api_token' => 'test-sync-token',
+        ]);
+
+        Http::fake([
+            'http://127.0.0.1:8000/api/sync/ping' => Http::response(['status' => 'error'], 503),
+        ]);
+
+        $this->artisan('mapos:sync')->assertExitCode(1);
+    }
+
+    public function test_mapos_sync_command_runs_full_sync_when_online(): void
+    {
+        config([
+            'nativephp-internal.running' => true,
+            'sync.server_url' => 'http://127.0.0.1:8000',
+            'sync.api_token' => 'test-sync-token',
+        ]);
+
+        Http::fake([
+            'http://127.0.0.1:8000/api/sync/ping' => Http::response(['status' => 'ok', 'server_time' => now()->toIso8601String()], 200),
+            'http://127.0.0.1:8000/api/sync/batch' => Http::response(['status' => 'success', 'counts' => [], 'synced_sale_ids' => []], 200),
+            'http://127.0.0.1:8000/api/sync/catalog*' => Http::response(['status' => 'success', 'products' => []], 200),
+        ]);
+
+        $this->artisan('mapos:sync')->assertExitCode(0);
     }
 }

@@ -124,7 +124,7 @@
                                 <div class="font-semibold text-zinc-900 dark:text-zinc-100">{{ $p->nama }}</div>
                                 <div class="text-[11px] font-mono text-zinc-600 dark:text-zinc-400">{{ $p->kode_produk }}</div>
                             </td>
-                            <td class="py-2 px-3 text-zinc-600 dark:text-zinc-400">{{ $p->golongan->nama_golongan }}</td>
+                            <td class="py-2 px-3 text-zinc-600 dark:text-zinc-400">{{ $p->golongan?->nama_golongan ?? '-' }}</td>
                             <td class="py-2 px-3 text-right font-mono tabular-nums font-bold text-amber-700 dark:text-amber-400">
                                 {{ $p->stok }} <span class="text-[10px] font-normal text-zinc-600 dark:text-zinc-400">{{ $p->satuan }}</span>
                             </td>

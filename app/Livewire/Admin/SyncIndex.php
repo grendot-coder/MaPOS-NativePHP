@@ -89,7 +89,10 @@ class SyncIndex extends Component
         }
 
         $current = StoreProfile::resolveSyncConfig();
-        if ($normalizedUrl !== $current['server_url'] && blank($this->syncApiToken)) {
+        $currentHost = strtolower((string) parse_url($current['server_url'], PHP_URL_HOST));
+        $hostChanged = $host !== $currentHost;
+
+        if ($hostChanged && $normalizedUrl !== $current['server_url'] && blank($this->syncApiToken)) {
             $this->addError('syncApiToken', 'Masukkan Token API saat mengubah URL Server.');
 
             return;
@@ -180,12 +183,18 @@ class SyncIndex extends Component
     public function pushPendingSales(SyncService $syncService): void
     {
         $batch = $syncService->pushAllOperational();
-        $sales = $syncService->pushSales(200);
+        $totalSales = (int) ($batch['sales_count'] ?? 0);
+        $sales = ['success' => true, 'count' => $totalSales, 'message' => ''];
+
+        if ($batch['success']) {
+            $sales = $syncService->pushSales(200);
+            $totalSales += (int) ($sales['count'] ?? 0);
+        }
 
         $ok = $batch['success'] && $sales['success'];
-        $this->serverOnline = $ok ? true : $this->serverOnline;
+        $this->serverOnline = $ok;
         $this->lastSyncSummary = $ok
-            ? "Push selesai: {$sales['count']} transaksi penjualan dikirim beserta data shift, master, pembelian, retur, dan penggajian."
+            ? "Push selesai: {$totalSales} transaksi penjualan dikirim beserta data shift, master, pembelian, retur, dan penggajian."
             : trim($batch['message'].' '.$sales['message']);
 
         try {

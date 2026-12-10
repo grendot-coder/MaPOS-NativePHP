@@ -159,8 +159,15 @@ test('employee kasbon is automatically deducted on payroll and prevents double d
     expect((float) $gajiExpense->nominal)->toBe(2650000.0);
 });
 
-test('kasir can open shift by selecting active employee', function () {
-    $kasir = User::where('role', UserRole::Kasir)->first();
+test('kasir shift is locked to their own active employee identity', function () {
+    $kasir = User::factory()->create([
+        'name' => 'Rina Permata',
+        'role' => UserRole::Kasir,
+    ]);
+    $otherKasir = User::factory()->create([
+        'name' => 'Budi Santoso',
+        'role' => UserRole::Kasir,
+    ]);
     $jabatan = Jabatan::create([
         'kode_jabatan' => 'JBT-KSR',
         'nama_jabatan' => 'Kasir',
@@ -176,11 +183,21 @@ test('kasir can open shift by selecting active employee', function () {
         'tunjangan' => 0,
         'status_aktif' => true,
     ]);
+    $otherEmployee = Employee::create([
+        'kode_karyawan' => 'EMP-OTHER',
+        'jabatan_id' => $jabatan->id,
+        'user_id' => $otherKasir->id,
+        'nama' => 'Budi Santoso',
+        'gaji_pokok' => 2000000,
+        'tunjangan' => 0,
+        'status_aktif' => true,
+    ]);
 
     Livewire::actingAs($kasir)
         ->test(PosIndex::class)
         ->call('openShiftModal')
-        ->set('selectedShiftEmployeeId', $employee->id)
+        ->set('selectedShiftEmployeeId', $otherEmployee->id)
+        ->assertSet('selectedShiftEmployeeId', $employee->id)
         ->assertSet('namaPetugasInput', 'Rina Permata')
         ->set('saldoAwalInput', 150000)
         ->call('openShift')

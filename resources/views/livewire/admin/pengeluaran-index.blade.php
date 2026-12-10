@@ -47,7 +47,7 @@
             <div class="text-2xl font-bold font-mono tabular-nums text-zinc-900 dark:text-zinc-100">
                 Rp {{ number_format($totalSemua, 0, ',', '.') }}
             </div>
-            <div class="text-[11px] text-zinc-600 dark:text-zinc-400">Periode: {{ \Carbon\Carbon::parse($filterBulan . '-01')->translatedFormat('F Y') }}</div>
+            <div class="text-[11px] text-zinc-600 dark:text-zinc-400">Periode: {{ preg_match('/^\d{4}-\d{2}$/', $filterBulan) ? \Carbon\Carbon::parse($filterBulan . '-01')->translatedFormat('F Y') : \Carbon\Carbon::now()->translatedFormat('F Y') }}</div>
         </div>
     </div>
 

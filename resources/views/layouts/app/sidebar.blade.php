@@ -183,7 +183,8 @@
     @endpersist
 
     @fluxScripts
-    <script src="{{ asset('js/receipt-printer.js') }}?v={{ file_exists(public_path('js/receipt-printer.js')) ? filemtime(public_path('js/receipt-printer.js')) : time() }}"></script>
+    @php $receiptScriptPath = public_path('js/receipt-printer.js'); @endphp
+    <script src="{{ asset('js/receipt-printer.js') }}?v={{ is_file($receiptScriptPath) ? filemtime($receiptScriptPath) : '1' }}" data-navigate-once defer></script>
 </body>
 
 </html>

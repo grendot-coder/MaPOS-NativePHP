@@ -116,14 +116,18 @@ class LaporanStok extends Component
 
     public function render()
     {
-        // 1. Hitung ringkasan aset untuk seluruh produk di database
-        $allProducts = Product::all();
-        $totalNilaiModal = $allProducts->sum(fn ($p) => (float) $p->harga_beli * (int) $p->stok);
-        $totalNilaiRetail = $allProducts->sum(fn ($p) => (float) $p->harga_retail * (int) $p->stok);
-        $totalPotensiLaba = max(0, $totalNilaiRetail - $totalNilaiModal);
+        $stats = Product::query()
+            ->selectRaw('COALESCE(SUM(stok * harga_beli), 0) as total_nilai_modal')
+            ->selectRaw('COALESCE(SUM(stok * harga_retail), 0) as total_nilai_retail')
+            ->selectRaw('SUM(CASE WHEN stok > 0 AND stok <= min_stok THEN 1 ELSE 0 END) as total_menipis')
+            ->selectRaw('SUM(CASE WHEN stok <= 0 THEN 1 ELSE 0 END) as total_habis')
+            ->first();
 
-        $totalMenipis = $allProducts->filter(fn ($p) => $p->stok > 0 && $p->stok <= $p->min_stok)->count();
-        $totalHabis = $allProducts->filter(fn ($p) => $p->stok <= 0)->count();
+        $totalNilaiModal = (float) ($stats?->total_nilai_modal ?? 0);
+        $totalNilaiRetail = (float) ($stats?->total_nilai_retail ?? 0);
+        $totalPotensiLaba = max(0, $totalNilaiRetail - $totalNilaiModal);
+        $totalMenipis = (int) ($stats?->total_menipis ?? 0);
+        $totalHabis = (int) ($stats?->total_habis ?? 0);
 
         // 2. Query data dengan filter
         $products = $this->filteredProductsQuery()->orderBy('nama')->paginate(25);

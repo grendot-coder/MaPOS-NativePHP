@@ -204,6 +204,7 @@ class PelangganIndex extends Component
                     'sisa_piutang' => $sisaBaru,
                     'status_pembayaran' => $sisaBaru <= 0 ? 'lunas' : 'piutang',
                     'bayar' => (float) $sale->bayar + $bayar,
+                    'synced_at' => null,
                 ]);
 
                 $customer->piutang_berjalan = max(0.0, (float) $customer->piutang_berjalan - $bayar);
@@ -255,9 +256,13 @@ class PelangganIndex extends Component
             ->orderBy('nama')
             ->paginate(15);
 
-        $totalMember = Customer::count();
-        $totalPiutang = (float) Customer::sum('piutang_berjalan');
-        $totalPoinAktif = (int) Customer::sum('poin');
+        $customerStats = Customer::query()
+            ->selectRaw('COUNT(*) as total_member, COALESCE(SUM(piutang_berjalan), 0) as total_piutang, COALESCE(SUM(poin), 0) as total_poin')
+            ->first();
+
+        $totalMember = (int) ($customerStats?->total_member ?? 0);
+        $totalPiutang = (float) ($customerStats?->total_piutang ?? 0);
+        $totalPoinAktif = (int) ($customerStats?->total_poin ?? 0);
 
         $payingCustomer = null;
         $unpaidSales = collect();

@@ -154,10 +154,15 @@ class PenggajianIndex extends Component
             ->latest('created_at')
             ->paginate(15);
 
-        $statsBase = Payroll::when($this->filterBulan, fn ($q, $b) => $q->where('periode_bulan', $b));
-        $totalGajiPeriode = (float) (clone $statsBase)->sum('total_diterima');
-        $totalPotonganKasbon = (float) (clone $statsBase)->sum('potongan_kasbon');
-        $totalDibayar = (float) (clone $statsBase)->where('status', 'dibayar')->sum('total_diterima');
+        $stats = Payroll::when($this->filterBulan, fn ($q, $b) => $q->where('periode_bulan', $b))
+            ->selectRaw('COALESCE(SUM(total_diterima), 0) as total_gaji')
+            ->selectRaw('COALESCE(SUM(potongan_kasbon), 0) as total_kasbon')
+            ->selectRaw("COALESCE(SUM(CASE WHEN status = 'dibayar' THEN total_diterima ELSE 0 END), 0) as total_dibayar")
+            ->first();
+
+        $totalGajiPeriode = (float) ($stats?->total_gaji ?? 0);
+        $totalPotonganKasbon = (float) ($stats?->total_kasbon ?? 0);
+        $totalDibayar = (float) ($stats?->total_dibayar ?? 0);
 
         $activeEmployees = Employee::with('jabatan')
             ->where('status_aktif', true)

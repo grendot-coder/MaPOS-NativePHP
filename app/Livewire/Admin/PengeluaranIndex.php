@@ -6,6 +6,7 @@ use App\Enums\PengeluaranKategori;
 use App\Models\CashShift;
 use App\Models\Employee;
 use App\Models\Pengeluaran;
+use App\Models\StoreProfile;
 use Carbon\Carbon;
 use Flux\Flux;
 use Livewire\Attributes\Layout;
@@ -105,9 +106,15 @@ class PengeluaranIndex extends Component
 
         // Buat nomor referensi otomatis (EXP-... atau KSB-...)
         $prefix = $this->kategori === 'kasbon' ? 'KSB' : 'EXP';
+        $branchPrefix = StoreProfile::transactionBranchPrefix();
         $dateCode = Carbon::parse($this->waktu)->format('Ymd');
-        $countToday = Pengeluaran::whereDate('waktu', Carbon::parse($this->waktu)->toDateString())->count() + 1;
-        $noRef = sprintf('%s-%s-%04d', $prefix, $dateCode, $countToday);
+        $refPrefix = ($branchPrefix ? "{$prefix}-{$branchPrefix}-" : "{$prefix}-")."{$dateCode}-";
+        $last = Pengeluaran::withTrashed()
+            ->where('no_referensi', 'like', "{$refPrefix}%")
+            ->orderByRaw('LENGTH(no_referensi) DESC, no_referensi DESC')
+            ->first();
+        $nextNumber = $last ? ((int) substr($last->no_referensi, strlen($refPrefix))) + 1 : 1;
+        $noRef = $refPrefix.str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
 
         $activeShift = CashShift::activeShift(auth()->id())->first();
 
@@ -139,12 +146,15 @@ class PengeluaranIndex extends Component
 
     public function render()
     {
+        $validMonth = preg_match('/^\d{4}-\d{2}$/', $this->filterBulan) === 1;
+
         // Query untuk tabel dengan filter
         $query = Pengeluaran::with('user')
             ->when($this->filterKategori, fn ($q) => $q->where('kategori', $this->filterKategori))
-            ->when($this->filterBulan, function ($q) {
-                [$year, $month] = explode('-', $this->filterBulan);
-                $q->whereYear('waktu', $year)->whereMonth('waktu', $month);
+            ->when($validMonth, function ($q) {
+                [$year, $month] = explode('-', $this->filterBulan, 2);
+                $monthStart = Carbon::createFromDate((int) $year, (int) $month, 1);
+                $q->whereBetween('waktu', [$monthStart->copy()->startOfDay(), $monthStart->copy()->endOfMonth()->endOfDay()]);
             })
             ->when($this->search, function ($q) {
                 $q->where(function ($sub) {
@@ -158,12 +168,22 @@ class PengeluaranIndex extends Component
         $pengeluarans = $query->paginate(15);
 
         // Statistik ringkasan bulan yang dipilih
-        [$selectedYear, $selectedMonth] = explode('-', $this->filterBulan ?: date('Y-m'));
-        $statsBase = Pengeluaran::whereYear('waktu', $selectedYear)->whereMonth('waktu', $selectedMonth);
+        $statsMonth = $validMonth ? $this->filterBulan : date('Y-m');
+        [$selectedYear, $selectedMonth] = explode('-', $statsMonth, 2);
+        $baseStats = Pengeluaran::whereBetween('waktu', [
+            Carbon::createFromDate((int) $selectedYear, (int) $selectedMonth, 1)->startOfDay(),
+            Carbon::createFromDate((int) $selectedYear, (int) $selectedMonth, 1)->endOfMonth()->endOfDay(),
+        ]);
 
-        $totalOperasional = (clone $statsBase)->where('kategori', PengeluaranKategori::Operasional)->sum('nominal');
-        $totalKasbon = (clone $statsBase)->where('kategori', PengeluaranKategori::Kasbon)->sum('nominal');
-        $totalSemua = (clone $statsBase)->sum('nominal');
+        $stats = $baseStats
+            ->selectRaw('COALESCE(SUM(CASE WHEN kategori = ? THEN nominal ELSE 0 END), 0) as total_operasional', [PengeluaranKategori::Operasional->value])
+            ->selectRaw('COALESCE(SUM(CASE WHEN kategori = ? THEN nominal ELSE 0 END), 0) as total_kasbon', [PengeluaranKategori::Kasbon->value])
+            ->selectRaw('COALESCE(SUM(nominal), 0) as total_semua')
+            ->first();
+
+        $totalOperasional = (float) ($stats?->total_operasional ?? 0);
+        $totalKasbon = (float) ($stats?->total_kasbon ?? 0);
+        $totalSemua = (float) ($stats?->total_semua ?? 0);
 
         return view('livewire.admin.pengeluaran-index', [
             'pengeluarans' => $pengeluarans,

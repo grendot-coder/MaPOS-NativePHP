@@ -25,7 +25,7 @@
             <div class="text-2xl font-bold font-mono tabular-nums text-zinc-900 dark:text-zinc-100">
                 {{ number_format($totalFaktur, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-zinc-600 dark:text-zinc-400">faktur</span>
             </div>
-            <div class="text-[11px] text-zinc-600 dark:text-zinc-400">Periode: {{ \Carbon\Carbon::parse($filterBulan . '-01')->translatedFormat('F Y') }}</div>
+            <div class="text-[11px] text-zinc-600 dark:text-zinc-400">Periode: {{ preg_match('/^\d{4}-\d{2}$/', $filterBulan) ? \Carbon\Carbon::parse($filterBulan . '-01')->translatedFormat('F Y') : 'Semua Periode' }}</div>
         </div>
 
         <div class="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs space-y-1">
@@ -239,7 +239,7 @@
                             @foreach($selectedPurchase->items as $item)
                             <tr>
                                 <td class="p-2 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
-                                    {{ $item->product->kode_produk ?? '-' }}
+                                    {{ $item->product?->kode_produk ?? '-' }}
                                 </td>
                                 <td class="p-2 font-medium text-zinc-900 dark:text-zinc-100">
                                     {{ $item->nama_produk }}
@@ -250,7 +250,7 @@
                                     </span>
                                 </td>
                                 <td class="p-2 text-center font-mono tabular-nums font-bold">
-                                    {{ $item->qty }} {{ $item->product->satuan ?? 'pcs' }}
+                                    {{ $item->qty }} {{ $item->product?->satuan ?? 'pcs' }}
                                 </td>
                                 <td class="p-2 text-right font-mono tabular-nums">
                                     Rp {{ number_format($item->harga_beli, 0, ',', '.') }}

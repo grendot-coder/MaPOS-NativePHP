@@ -142,7 +142,7 @@
                                 </div>
                             </td>
                             <td class="py-2 px-3 text-[11px] text-zinc-600 dark:text-zinc-400">
-                                {{ $p->golongan->nama_golongan ?? '-' }}
+                                {{ $p->golongan?->nama_golongan ?? '-' }}
                             </td>
                             <td class="py-2 px-3 text-right font-mono tabular-nums text-zinc-600 dark:text-zinc-400">
                                 Rp {{ number_format($p->harga_beli, 0, ',', '.') }}

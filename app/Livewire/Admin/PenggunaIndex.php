@@ -3,6 +3,10 @@
 namespace App\Livewire\Admin;
 
 use App\Enums\UserRole;
+use App\Models\CashShift;
+use App\Models\Pengeluaran;
+use App\Models\Purchase;
+use App\Models\Sale;
 use App\Models\User;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
@@ -143,11 +147,32 @@ class PenggunaIndex extends Component
             return;
         }
 
-        $user->delete();
+        $hasHistory = Sale::withTrashed()->where('kasir_id', $user->id)->exists()
+            || Purchase::withTrashed()->where('user_id', $user->id)->exists()
+            || CashShift::withTrashed()->where('user_id', $user->id)->exists()
+            || Pengeluaran::withTrashed()->where('user_id', $user->id)->exists();
+
+        if ($hasHistory) {
+            try {
+                Flux::toast(variant: 'danger', text: 'Akun pengguna ini tidak dapat dihapus karena sudah memiliki riwayat transaksi atau shift.');
+            } catch (\Throwable) {
+            }
+
+            return;
+        }
 
         try {
-            Flux::toast(variant: 'success', text: 'Akun pengguna berhasil dihapus.');
+            $user->delete();
+
+            try {
+                Flux::toast(variant: 'success', text: 'Akun pengguna berhasil dihapus.');
+            } catch (\Throwable) {
+            }
         } catch (\Throwable) {
+            try {
+                Flux::toast(variant: 'danger', text: 'Akun pengguna tidak dapat dihapus karena masih terhubung dengan data lain.');
+            } catch (\Throwable) {
+            }
         }
     }
 

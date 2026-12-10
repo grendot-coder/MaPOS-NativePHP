@@ -192,7 +192,11 @@ class ReturnService
                 ]);
             }
 
-            if ($metodeRefund === 'potong_piutang' && $sale->status_pembayaran === 'piutang' && $sale->customer_id) {
+            if ($metodeRefund === 'potong_piutang') {
+                if ($sale->status_pembayaran !== 'piutang' || ! $sale->customer_id || (float) $sale->sisa_piutang <= 0) {
+                    throw new InvalidArgumentException('Metode potong piutang hanya berlaku untuk transaksi piutang yang masih memiliki sisa tagihan.');
+                }
+
                 /** @var Customer $customer */
                 $customer = Customer::lockForUpdate()->findOrFail($sale->customer_id);
                 $potong = min((float) $sale->sisa_piutang, $totalRefund);
@@ -201,6 +205,7 @@ class ReturnService
                 $sale->update([
                     'sisa_piutang' => $sisaBaru,
                     'status_pembayaran' => $sisaBaru <= 0 ? 'lunas' : 'piutang',
+                    'synced_at' => null,
                 ]);
 
                 $customer->piutang_berjalan = max(0.0, (float) $customer->piutang_berjalan - $potong);

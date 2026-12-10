@@ -7,7 +7,9 @@ use App\Models\CashShift;
 use App\Models\Employee;
 use App\Models\Payroll;
 use App\Models\Pengeluaran;
+use App\Models\StoreProfile;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -17,7 +19,8 @@ class PayrollService
     public function generateSlipNumber(string $periodeBulan): string
     {
         $ym = str_replace('-', '', $periodeBulan);
-        $prefix = "SLIP-{$ym}-";
+        $branchPrefix = StoreProfile::transactionBranchPrefix();
+        $prefix = ($branchPrefix ? "SLIP-{$branchPrefix}-" : 'SLIP-')."{$ym}-";
 
         $query = Payroll::withTrashed()
             ->where('no_slip', 'like', "{$prefix}%")
@@ -40,13 +43,17 @@ class PayrollService
      */
     public function getUnsettledKasbon(string $employeeId, string $periodeBulan): Collection
     {
-        [$year, $month] = explode('-', $periodeBulan);
+        if (! str_contains($periodeBulan, '-')) {
+            return collect();
+        }
+
+        [$year, $month] = explode('-', $periodeBulan, 2);
+        $monthStart = Carbon::createFromDate((int) $year, (int) $month, 1);
 
         return Pengeluaran::where('employee_id', $employeeId)
             ->where('kategori', PengeluaranKategori::Kasbon)
             ->whereNull('payroll_id')
-            ->whereYear('waktu', $year)
-            ->whereMonth('waktu', $month)
+            ->whereBetween('waktu', [$monthStart->copy()->startOfDay(), $monthStart->copy()->endOfMonth()->endOfDay()])
             ->orderBy('waktu', 'asc')
             ->get();
     }
@@ -153,8 +160,14 @@ class PayrollService
         }
 
         $dateCode = now()->format('Ymd');
-        $countToday = Pengeluaran::whereDate('waktu', now()->toDateString())->count() + 1;
-        $noRef = sprintf('GAJ-%s-%04d', $dateCode, $countToday);
+        $branchPrefix = StoreProfile::transactionBranchPrefix();
+        $refPrefix = ($branchPrefix ? "GAJ-{$branchPrefix}-" : 'GAJ-')."{$dateCode}-";
+        $last = Pengeluaran::withTrashed()
+            ->where('no_referensi', 'like', "{$refPrefix}%")
+            ->orderByRaw('LENGTH(no_referensi) DESC, no_referensi DESC')
+            ->first();
+        $nextNumber = $last ? ((int) substr($last->no_referensi, strlen($refPrefix))) + 1 : 1;
+        $noRef = $refPrefix.str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
         $activeShift = CashShift::activeShift($user->id)->first();
 
         Pengeluaran::create([

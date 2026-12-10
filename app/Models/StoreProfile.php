@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Once;
 
 /**
  * @property int $id
@@ -64,12 +65,30 @@ class StoreProfile extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::saved(static fn () => Once::flush());
+        static::deleted(static fn () => Once::flush());
+    }
+
     /**
      * Resolve effective sync connection configuration from SQLite settings with .env fallback.
      *
      * @return array{server_url: string, api_token: string, branch_id: string, branch_name: string, has_custom_token: bool}
      */
     public static function resolveSyncConfig(): array
+    {
+        if (app()->runningUnitTests()) {
+            return static::computeSyncConfig();
+        }
+
+        return once(fn (): array => static::computeSyncConfig());
+    }
+
+    /**
+     * @return array{server_url: string, api_token: string, branch_id: string, branch_name: string, has_custom_token: bool}
+     */
+    protected static function computeSyncConfig(): array
     {
         $serverUrl = rtrim((string) config('sync.server_url', 'http://127.0.0.1:8080'), '/');
         $apiToken = (string) config('sync.api_token', '');
@@ -133,7 +152,7 @@ class StoreProfile extends Model
      */
     public static function getProfile(): self
     {
-        return static::firstOrCreate([], [
+        $resolver = fn (): self => static::firstOrCreate([], [
             'nama_toko' => 'MAPOS MINIMARKET',
             'slogan' => 'Sistem Kasir & Manajemen POS',
             'alamat' => 'Jl. Soedirman No. 10',
@@ -145,5 +164,7 @@ class StoreProfile extends Model
             'escpos_printer_name' => null,
             'kasir_max_refund' => 50000,
         ]);
+
+        return app()->runningUnitTests() ? $resolver() : once($resolver);
     }
 }

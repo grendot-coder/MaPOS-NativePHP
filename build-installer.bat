@@ -7,13 +7,22 @@ echo ====================================================
 echo  [1/2] Building NativePHP Windows Application...
 echo ====================================================
 if not exist ".env" (
-    echo [ERROR] .env file not found!
-    pause
-    exit /b 1
+    if exist ".env.build.bak" (
+        move /y ".env.build.bak" ".env" >nul
+    ) else (
+        echo [ERROR] .env file not found!
+        pause
+        exit /b 1
+    )
 )
 
-if not exist ".env.build.bak" copy /y ".env" ".env.build.bak" >nul
-powershell -NoProfile -Command "$c = Get-Content '.env.build.bak' -Raw; $c = $c -replace '(?m)^APP_ENV=.*', 'APP_ENV=production' -replace '(?m)^APP_DEBUG=.*', 'APP_DEBUG=false' -replace '(?m)^DB_DATABASE=.*\r?\n?', ''; Set-Content -Path '.env' -Value $c -NoNewline"
+if exist ".env.build.bak" (
+    echo [INFO] Restoring interrupted build backup .env.build.bak...
+    move /y ".env.build.bak" ".env" >nul
+)
+
+copy /y ".env" ".env.build.bak" >nul
+powershell -NoProfile -Command "$c = Get-Content '.env.build.bak' -Raw; $c = $c -replace '(?m)^APP_ENV=.*', 'APP_ENV=production' -replace '(?m)^APP_DEBUG=.*', 'APP_DEBUG=false' -replace '(?m)^DB_CONNECTION=.*', 'DB_CONNECTION=sqlite' -replace '(?m)^SESSION_DRIVER=.*', 'SESSION_DRIVER=file' -replace '(?m)^CACHE_STORE=.*', 'CACHE_STORE=file' -replace '(?m)^DB_(DATABASE|HOST|PORT|USERNAME|PASSWORD)=.*\r?\n?', ''; Set-Content -Path '.env' -Value $c -NoNewline"
 call php artisan optimize:clear >nul 2>&1
 if exist "vendor\nativephp\desktop\resources\build\app" rmdir /s /q "vendor\nativephp\desktop\resources\build\app" >nul 2>&1
 if exist "nativephp\electron\dist\win-unpacked" rmdir /s /q "nativephp\electron\dist\win-unpacked" >nul 2>&1

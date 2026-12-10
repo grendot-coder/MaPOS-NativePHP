@@ -227,7 +227,7 @@ class PembelianIndex extends Component
             });
         }
 
-        if (! empty($this->filterBulan)) {
+        if (preg_match('/^\d{4}-\d{2}$/', $this->filterBulan) === 1) {
             $start = Carbon::parse($this->filterBulan.'-01')->startOfMonth();
             $end = Carbon::parse($this->filterBulan.'-01')->endOfMonth();
             $query->whereBetween('tanggal', [$start, $end]);
@@ -241,17 +241,20 @@ class PembelianIndex extends Component
 
         // KPI Ringkasan
         $kpiQuery = Purchase::query();
-        if (! empty($this->filterBulan)) {
+        if (preg_match('/^\d{4}-\d{2}$/', $this->filterBulan) === 1) {
             $start = Carbon::parse($this->filterBulan.'-01')->startOfMonth();
             $end = Carbon::parse($this->filterBulan.'-01')->endOfMonth();
             $kpiQuery->whereBetween('tanggal', [$start, $end]);
         }
-        $totalFaktur = $kpiQuery->count();
-        $totalBelanja = (float) $kpiQuery->sum('total');
-        $totalHutang = (float) (clone $kpiQuery)
-            ->where('status_pembayaran', 'hutang')
-            ->selectRaw('COALESCE(SUM(total - dibayar), 0) as sisa')
-            ->value('sisa');
+        $kpiStats = $kpiQuery
+            ->selectRaw('COUNT(*) as total_faktur')
+            ->selectRaw('COALESCE(SUM(total), 0) as total_belanja')
+            ->selectRaw("COALESCE(SUM(CASE WHEN status_pembayaran = 'hutang' THEN total - dibayar ELSE 0 END), 0) as total_hutang")
+            ->first();
+
+        $totalFaktur = (int) ($kpiStats?->total_faktur ?? 0);
+        $totalBelanja = (float) ($kpiStats?->total_belanja ?? 0);
+        $totalHutang = (float) ($kpiStats?->total_hutang ?? 0);
 
         $selectedPurchase = null;
         if ($this->selectedPurchaseId) {

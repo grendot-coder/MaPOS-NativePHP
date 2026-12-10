@@ -82,6 +82,12 @@ class CashShift extends Model
 
     public function getTotalPenjualanAttribute(): float
     {
+        if ($this->relationLoaded('sales')) {
+            return (float) $this->sales
+                ->filter(fn (Sale $sale): bool => $sale->metode_pembayaran === 'cash' || $sale->metode_pembayaran === null)
+                ->sum('total');
+        }
+
         return (float) $this->sales()
             ->where(function ($q) {
                 $q->where('metode_pembayaran', 'cash')
@@ -92,8 +98,13 @@ class CashShift extends Model
 
     public function getTotalPengeluaranAttribute(): float
     {
-        $pengeluaran = (float) $this->pengeluarans()->sum('nominal');
-        $refundTunai = (float) $this->saleReturns()->where('metode_refund', 'cash')->sum('total_refund');
+        $pengeluaran = $this->relationLoaded('pengeluarans')
+            ? (float) $this->pengeluarans->sum('nominal')
+            : (float) $this->pengeluarans()->sum('nominal');
+
+        $refundTunai = $this->relationLoaded('saleReturns')
+            ? (float) $this->saleReturns->where('metode_refund', 'cash')->sum('total_refund')
+            : (float) $this->saleReturns()->where('metode_refund', 'cash')->sum('total_refund');
 
         return $pengeluaran + $refundTunai;
     }

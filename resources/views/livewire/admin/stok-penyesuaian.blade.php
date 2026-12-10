@@ -114,7 +114,7 @@
                             id="opname-etalase"
                             type="number"
                             min="0"
-                            wire:model.live="stok_etalase_baru"
+                            wire:model.live.debounce.250ms="stok_etalase_baru"
                             class="w-full text-base font-mono tabular-nums font-bold rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-zinc-900 dark:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400"
                         />
                         @php
@@ -133,7 +133,7 @@
                             id="opname-gudang"
                             type="number"
                             min="0"
-                            wire:model.live="stok_gudang_baru"
+                            wire:model.live.debounce.250ms="stok_gudang_baru"
                             class="w-full text-base font-mono tabular-nums font-bold rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-zinc-900 dark:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400"
                         />
                         @php
@@ -237,10 +237,10 @@
                             </td>
                             <td class="py-2 px-3">
                                 <div class="font-semibold text-zinc-900 dark:text-zinc-100">
-                                    {{ $adj->product->nama ?? 'Produk Dihapus' }}
+                                    {{ $adj->product?->nama ?? 'Produk Dihapus' }}
                                 </div>
                                 <div class="text-[11px] font-mono text-zinc-600 dark:text-zinc-400">
-                                    {{ $adj->product->kode_produk ?? '-' }}
+                                    {{ $adj->product?->kode_produk ?? '-' }}
                                 </div>
                             </td>
                             <td class="py-2 px-3 text-center font-mono tabular-nums font-bold">

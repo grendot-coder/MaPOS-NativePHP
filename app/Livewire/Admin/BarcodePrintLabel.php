@@ -58,7 +58,6 @@ class BarcodePrintLabel extends Component
                     'nama' => 'Barcode: '.$code,
                     'harga_retail' => 0,
                     'copies' => 5,
-                    'svg' => $service->renderSvg($code, 2, 45),
                 ];
                 try {
                     Flux::toast(variant: 'success', text: "Barcode [{$code}] ditambahkan ke antrean cetak.");
@@ -78,15 +77,12 @@ class BarcodePrintLabel extends Component
         if (isset($this->printQueue[$productId])) {
             $this->printQueue[$productId]['copies'] = min(100, $this->printQueue[$productId]['copies'] + 1);
         } else {
-            $svg = $service->renderSvg($product->kode_produk, 2, 45);
-
             $this->printQueue[$productId] = [
-                'id' => $product->id,
+                'id' => $productId,
                 'kode_produk' => $product->kode_produk,
                 'nama' => $product->nama,
                 'harga_retail' => (float) $product->harga_retail,
                 'copies' => 5, // default 5 lembar label
-                'svg' => $svg,
             ];
         }
 
@@ -110,7 +106,6 @@ class BarcodePrintLabel extends Component
                     'nama' => $product->nama,
                     'harga_retail' => (float) $product->harga_retail,
                     'copies' => 3,
-                    'svg' => $service->renderSvg($product->kode_produk, 2, 45),
                 ];
                 $added++;
             }
@@ -168,7 +163,7 @@ class BarcodePrintLabel extends Component
             ->orderBy('nama');
     }
 
-    public function render()
+    public function render(BarcodeService $service)
     {
         $golongans = Golongan::orderBy('kode_golongan')->get();
 
@@ -176,16 +171,23 @@ class BarcodePrintLabel extends Component
             ->limit(30)
             ->get();
 
-        // Hitung total seluruh stiker yang akan dicetak
+        // Hitung total stiker & render SVG sekali per produk unik (di luar Livewire state)
         $totalStickers = 0;
-        foreach ($this->printQueue as $item) {
+        $svgMap = [];
+        foreach ($this->printQueue as $id => $item) {
             $totalStickers += max(1, (int) ($item['copies'] ?? 1));
+            try {
+                $svgMap[$id] = $item['svg'] ?? $service->renderSvg((string) ($item['kode_produk'] ?? ''), 2, 45);
+            } catch (\Throwable) {
+                $svgMap[$id] = '';
+            }
         }
 
         return view('livewire.admin.barcode-print-label', [
             'golongans' => $golongans,
             'availableProducts' => $availableProducts,
             'totalStickers' => $totalStickers,
+            'svgMap' => $svgMap,
         ]);
     }
 }

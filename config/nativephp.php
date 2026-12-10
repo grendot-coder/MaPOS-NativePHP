@@ -26,7 +26,7 @@ return [
      * This would allow you to open your application using a URL like:
      * nativephp://some/path
      */
-    'deeplink_scheme' => env('NATIVEPHP_DEEPLINK_SCHEME'),
+    'deeplink_scheme' => env('NATIVEPHP_DEEPLINK_SCHEME', 'mapos'),
 
     /**
      * The author of your application.
@@ -95,9 +95,13 @@ return [
         '.git*',
         '.github*',
         '.agents*',
+        '.codex*',
+        '.vscode*',
+        '.env.*',
         'build*',
         'dist-inno*',
         'storage/app/backups*',
+        'bootstrap/cache/*.php',
         'temp*',
         'content*',
         '*node_modules*',
@@ -107,6 +111,10 @@ return [
         'nativephp/electron/dist*',
         'vendor/nativephp/desktop/resources*',
         'vendor/nativephp/desktop/vendor*',
+        'boost.json',
+        'phpstan.neon',
+        'phpunit.xml',
+        'pint.json',
         '*.md',
         '*.log',
         '*.iss',
@@ -122,7 +130,7 @@ return [
          * updater will only work when your application is bundled
          * for production.
          */
-        'enabled' => env('NATIVEPHP_UPDATER_ENABLED', true),
+        'enabled' => env('NATIVEPHP_UPDATER_ENABLED', false),
 
         /**
          * Whether an available update is downloaded automatically. Set this
@@ -186,26 +194,17 @@ return [
     ],
 
     /**
-     * The queue workers that get auto-started on your application start.
+     * Queue workers are disabled because MaPOS executes operations synchronously.
      */
-    'queue_workers' => [
-        'default' => [
-            'queues' => ['default'],
-            'memory_limit' => 128,
-            'timeout' => 60,
-            'sleep' => 3,
-        ],
-    ],
+    'queue_workers' => [],
 
     /**
      * Define your own scripts to run before and after the build process.
      */
     'prebuild' => [
         'npm run build',
-        'php artisan config:cache',
-        'php artisan route:cache',
-        // Skipped: compiling 450+ Flux/vendor Blade templates can hit NativePHP's 300s timeout,
-        // and nativephp-internal cleanup_exclude_files excludes storage/framework/views/* anyway.
+        // Skipped config:cache and route:cache during host prebuild because Electron starts
+        // with runtime NATIVEPHP_* env vars and Desktop storage paths, and caches can leak to web.
     ],
 
     'postbuild' => [

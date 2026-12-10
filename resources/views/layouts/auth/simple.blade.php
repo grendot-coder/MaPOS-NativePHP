@@ -8,17 +8,12 @@
             <div class="w-full max-w-[420px]">
                 <div class="rounded-xl border border-zinc-200 bg-white p-6 shadow-xs dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
                     <div class="mb-6 flex items-center justify-between border-b border-zinc-200 pb-5 dark:border-zinc-800">
-                        <div class="flex items-center gap-3">
-                            <span class="flex size-10 items-center justify-center rounded-md bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 p-2">
-                                <x-app-logo-icon class="size-6" />
-                            </span>
-                            <div>
-                                <div class="text-sm font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100 leading-tight">
-                                    MaPOS
-                                </div>
-                                <div class="text-xs font-sans text-zinc-600 dark:text-zinc-400">
-                                    Sistem Kasir &amp; Manajemen Toko
-                                </div>
+                        <div>
+                            <div class="text-sm font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100 leading-tight">
+                                MaPOS
+                            </div>
+                            <div class="text-xs font-sans text-zinc-600 dark:text-zinc-400">
+                                Sistem Kasir &amp; Manajemen Toko
                             </div>
                         </div>
                     </div>

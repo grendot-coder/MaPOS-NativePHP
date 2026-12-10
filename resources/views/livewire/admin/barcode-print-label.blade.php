@@ -145,7 +145,7 @@
 
                     <div>
                         <label for="bpl-store" class="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">Nama Toko di Label</label>
-                        <input id="bpl-store" type="text" wire:model.live="storeName" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-zinc-900 dark:text-zinc-100" />
+                        <input id="bpl-store" type="text" wire:model.live.debounce.300ms="storeName" class="w-full text-xs rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-zinc-900 dark:text-zinc-100" />
                     </div>
 
                     <div class="space-y-2 pt-1 text-xs">
@@ -241,7 +241,7 @@
                                     </div>
 
                                     <div class="w-full flex justify-center py-0.5 barcode-svg-small overflow-hidden [&>svg]:max-w-full [&>svg]:h-auto">
-                                        {!! $item['svg'] !!}
+                                        {!! $svgMap[$id] ?? ($item['svg'] ?? '') !!}
                                     </div>
 
                                     <div class="text-[9px] font-mono font-bold tracking-widest text-zinc-900 leading-none">
@@ -283,7 +283,7 @@
             </div>
 
             <div class="w-full flex justify-center py-1">
-                {!! $item['svg'] !!}
+                {!! $svgMap[$id] ?? ($item['svg'] ?? '') !!}
             </div>
 
             <div class="text-[9px] font-mono font-bold tracking-widest text-black leading-none">

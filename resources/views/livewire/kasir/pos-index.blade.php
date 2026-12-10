@@ -12,8 +12,18 @@
     }"
     x-init="
         focusScanner();
-        if (typeof Livewire !== 'undefined') {
-            Livewire.hook('morph.updated', () => focusScanner());
+        if (typeof Livewire !== 'undefined' && !window.__maposPosMorphHook) {
+            window.__maposPosMorphHook = true;
+            Livewire.hook('morph.updated', () => {
+                requestAnimationFrame(() => {
+                    const modal = document.querySelector('flux-modal[open], [data-flux-modal][open]');
+                    if (modal) return;
+                    const el = document.getElementById('barcode-input-field');
+                    if (el && document.activeElement !== el && !document.activeElement?.matches('input, select, textarea')) {
+                        el.focus();
+                    }
+                });
+            });
         }
     "
     @keydown.window.f2.prevent="if(!showGuide && !document.querySelector('flux-modal[open], [data-flux-modal][open]')) { $wire.openSearchModal(); }"
@@ -209,7 +219,7 @@
                         <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
                             @php $no = 1; @endphp
                             @forelse($cart as $id => $item)
-                            <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition">
+                            <tr wire:key="cart-item-{{ $id }}" class="hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition">
                                 <td class="py-2 px-3 text-center font-mono tabular-nums text-zinc-600 dark:text-zinc-400 font-normal">
                                     {{ $no++ }}
                                 </td>
@@ -622,7 +632,7 @@
                 <input
                     id="pos-nominal-bayar"
                     type="number"
-                    wire:model.live="nominalBayar"
+                    wire:model.live.debounce.250ms="nominalBayar"
                     min="{{ $grandTotal }}"
                     step="1000"
                     class="w-full py-2.5 pl-10 pr-4 text-xl font-mono tabular-nums font-bold rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400"
@@ -672,7 +682,7 @@
 @elseif($paymentMethod === 'qris')
 @if($midtransConfigured)
 @if($midtransOrderId)
-<div @if($midtransStatus==='pending' ) wire:poll.3s="checkMidtransStatus" @endif class="p-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/60 text-center space-y-2.5">
+<div @if($showPaymentModal && $midtransStatus==='pending') wire:poll.3s="checkMidtransStatus" @endif class="p-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/60 text-center space-y-2.5">
     <div class="flex items-center justify-between text-[11px] font-mono">
         <span class="text-zinc-600 dark:text-zinc-400">No. Tagihan: <strong class="text-zinc-900 dark:text-zinc-100">{{ $midtransOrderId }}</strong></span>
         <span class="px-1.5 py-0.5 rounded font-bold uppercase {{ $midtransStatus === 'pending' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300' }}">
@@ -1259,7 +1269,7 @@
                 <input
                     id="shift-saldo-fisik"
                     type="number"
-                    wire:model.live="saldoFisikInput"
+                    wire:model.live.debounce.250ms="saldoFisikInput"
                     min="0"
                     step="1000"
                     class="w-full py-2.5 pl-10 pr-4 text-xl font-mono tabular-nums font-bold rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"

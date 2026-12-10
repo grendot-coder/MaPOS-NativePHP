@@ -107,7 +107,7 @@
                                 {{ $p->nama }}
                             </td>
                             <td class="py-2.5 px-3 text-zinc-600 dark:text-zinc-400">
-                                <span class="text-xs">{{ $p->golongan->kode_golongan }} - {{ $p->golongan->nama_golongan }}</span>
+                                <span class="text-xs">{{ $p->golongan?->kode_golongan ?? '-' }} - {{ $p->golongan?->nama_golongan ?? 'Tanpa Golongan' }}</span>
                             </td>
                             <td class="py-2.5 px-3 text-center text-zinc-600 dark:text-zinc-400">
                                 {{ $p->satuan }}

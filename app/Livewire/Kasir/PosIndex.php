@@ -15,6 +15,7 @@ use App\Services\SaleService;
 use Flux\Flux;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -23,6 +24,7 @@ use Livewire\Component;
 class PosIndex extends Component
 {
     // Shift Laci Kasir (Cash Drawer Settlement)
+    #[Locked]
     public ?string $activeShiftId = null;
 
     public ?string $selectedShiftEmployeeId = null;
@@ -41,6 +43,7 @@ class PosIndex extends Component
 
     public bool $showShiftReceiptModal = false;
 
+    #[Locked]
     public ?string $lastClosedShiftId = null;
 
     // Input Barcode Scanner (Autofocus)
@@ -107,6 +110,7 @@ class PosIndex extends Component
     // Modal Struk / Cetak
     public bool $showReceiptModal = false;
 
+    #[Locked]
     public ?string $lastSaleId = null;
 
     // Modal Pencarian Manual Barang
@@ -182,6 +186,8 @@ class PosIndex extends Component
         }
 
         if (blank($value)) {
+            $this->namaPetugasInput = '';
+
             return;
         }
 
@@ -263,7 +269,9 @@ class PosIndex extends Component
             return;
         }
 
-        $shift = CashShift::with(['sales', 'pengeluarans'])->find($this->activeShiftId);
+        $shift = CashShift::with(['sales', 'pengeluarans', 'saleReturns'])
+            ->where('user_id', auth()->id())
+            ->find($this->activeShiftId);
         if ($shift) {
             $this->saldoFisikInput = $shift->saldo_saat_ini;
             $this->catatanShift = '';
@@ -277,7 +285,17 @@ class PosIndex extends Component
             return;
         }
 
-        $shift = CashShift::with(['sales', 'pengeluarans'])->findOrFail($this->activeShiftId);
+        $this->validate([
+            'saldoFisikInput' => ['required', 'numeric', 'min:0'],
+        ], [
+            'saldoFisikInput.required' => 'Saldo fisik laci wajib diisi.',
+            'saldoFisikInput.numeric' => 'Saldo fisik laci harus berupa angka.',
+            'saldoFisikInput.min' => 'Saldo fisik laci tidak boleh negatif.',
+        ]);
+
+        $shift = CashShift::with(['sales', 'pengeluarans', 'saleReturns'])
+            ->where('user_id', auth()->id())
+            ->findOrFail($this->activeShiftId);
 
         if ($shift->status !== 'open') {
             $this->activeShiftId = null;
@@ -381,11 +399,13 @@ class PosIndex extends Component
         $this->calculateTotals();
     }
 
-    public function updateQty(string $productId, int $newQty): void
+    public function updateQty(string $productId, mixed $newQty): void
     {
         if (! isset($this->cart[$productId])) {
             return;
         }
+
+        $newQty = trim((string) $newQty) === '' ? 0 : (int) $newQty;
 
         if ($newQty <= 0) {
             $this->removeItem($productId);
@@ -508,9 +528,16 @@ class PosIndex extends Component
         $this->midtransStatus = $result['status'];
     }
 
+    public function updatedShowPaymentModal(bool $value): void
+    {
+        if (! $value) {
+            $this->resetMidtransState();
+        }
+    }
+
     public function checkMidtransStatus(MidtransService $midtrans, SaleService $saleService): void
     {
-        if (! $this->midtransOrderId || $this->midtransStatus !== 'pending') {
+        if (! $this->showPaymentModal || ! $this->midtransOrderId || $this->midtransStatus !== 'pending') {
             return;
         }
 
@@ -878,11 +905,15 @@ class PosIndex extends Component
         }
     }
 
-    public function render(SaleService $saleService)
+    public function render()
     {
+        $isAdmin = (bool) auth()->user()?->isAdmin();
+
         $lastSale = null;
         if ($this->lastSaleId) {
-            $lastSale = Sale::with(['items', 'kasir', 'cashShift', 'customer', 'dropshipper'])->find($this->lastSaleId);
+            $lastSale = Sale::with(['items', 'kasir', 'cashShift', 'customer', 'dropshipper'])
+                ->when(! $isAdmin, fn ($q) => $q->where('kasir_id', auth()->id()))
+                ->find($this->lastSaleId);
         }
 
         $selectedCustomer = null;
@@ -893,32 +924,46 @@ class PosIndex extends Component
         $customerResults = collect();
         if (strlen(trim($this->customerSearch)) >= 2) {
             $cq = trim($this->customerSearch);
-            $customerResults = Customer::where('nama', 'like', "%{$cq}%")
-                ->orWhere('kode_member', 'like', "%{$cq}%")
-                ->orWhere('telepon', 'like', "%{$cq}%")
+            $customerResults = Customer::where(function ($q) use ($cq): void {
+                $q->where('nama', 'like', "%{$cq}%")
+                    ->orWhere('kode_member', 'like', "%{$cq}%")
+                    ->orWhere('telepon', 'like', "%{$cq}%");
+            })
                 ->limit(6)
                 ->get();
         }
 
         $activeShift = null;
         if ($this->activeShiftId) {
-            $activeShift = CashShift::with(['user', 'sales', 'pengeluarans'])->find($this->activeShiftId);
+            $activeShift = CashShift::with('user')
+                ->where('user_id', auth()->id())
+                ->where('status', 'open')
+                ->find($this->activeShiftId);
+
+            if (! $activeShift) {
+                $this->activeShiftId = null;
+            }
         }
 
         $lastClosedShift = null;
-        if ($this->lastClosedShiftId) {
-            $lastClosedShift = CashShift::with(['user', 'sales', 'pengeluarans'])->find($this->lastClosedShiftId);
+        if ($this->showShiftReceiptModal && $this->lastClosedShiftId) {
+            $lastClosedShift = CashShift::with(['user', 'sales', 'pengeluarans', 'saleReturns'])
+                ->when(! $isAdmin, fn ($q) => $q->where('user_id', auth()->id()))
+                ->find($this->lastClosedShiftId);
         }
 
         $saldoAwal = $activeShift ? $activeShift->saldo_awal : 0;
         $totalPenjualanShift = $activeShift ? $activeShift->total_penjualan : 0;
         $totalPengeluaranShift = $activeShift ? $activeShift->total_pengeluaran : 0;
-        $saldoKasSaatIni = $activeShift ? $activeShift->saldo_saat_ini : 0;
+        $saldoKasSaatIni = $activeShift ? ((float) $saldoAwal + $totalPenjualanShift - $totalPengeluaranShift) : 0;
 
         $searchResults = [];
         if ($this->showSearchModal && ! empty($this->searchKeyword)) {
-            $searchResults = Product::where('nama', 'like', "%{$this->searchKeyword}%")
-                ->orWhere('kode_produk', 'like', "%{$this->searchKeyword}%")
+            $kw = $this->searchKeyword;
+            $searchResults = Product::where(function ($q) use ($kw): void {
+                $q->where('nama', 'like', "%{$kw}%")
+                    ->orWhere('kode_produk', 'like', "%{$kw}%");
+            })
                 ->limit(10)
                 ->get();
         }
@@ -929,20 +974,18 @@ class PosIndex extends Component
             ->limit(8)
             ->get();
 
-        $nextTransactionNumber = $saleService->generateTransactionNumber();
-
-        $isAdmin = (bool) auth()->user()?->isAdmin();
-
-        $activeEmployees = $isAdmin
+        $activeEmployees = ($isAdmin && $this->showOpenShiftModal)
             ? Employee::with('jabatan')
                 ->where('status_aktif', true)
                 ->orderBy('nama')
                 ->get()
             : collect();
 
-        $activeDropshippers = Dropshipper::where('status_aktif', true)
-            ->orderBy('nama')
-            ->get();
+        $activeDropshippers = $this->isDropship
+            ? Dropshipper::where('status_aktif', true)
+                ->orderBy('nama')
+                ->get()
+            : collect();
 
         return view('livewire.kasir.pos-index', [
             'lastSale' => $lastSale,
@@ -960,7 +1003,6 @@ class PosIndex extends Component
             'lastClosedShift' => $lastClosedShift,
             'searchResults' => $searchResults,
             'quickProducts' => $quickProducts,
-            'nextTransactionNumber' => $nextTransactionNumber,
         ]);
     }
 }

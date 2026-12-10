@@ -36,7 +36,7 @@ Route::get('/', function () {
     return redirect()->route('login');
 })->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', function () {
         if (auth()->user()->isAdmin()) {
             return redirect()->route('admin.dashboard');
@@ -46,7 +46,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     })->name('dashboard');
 });
 
-Route::middleware(['auth', 'verified', 'role:admin'])
+Route::middleware(['auth', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
@@ -75,7 +75,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])
         Route::get('/sinkronisasi', SyncIndex::class)->name('sinkronisasi.index');
     });
 
-Route::middleware(['auth', 'verified', 'role:kasir,admin'])
+Route::middleware(['auth', 'role:kasir,admin'])
     ->prefix('kasir')
     ->name('kasir.')
     ->group(function () {

@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\StockMovement;
+use App\Models\StoreProfile;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,8 @@ class PurchaseService
      */
     public function generateInvoiceNumber(): string
     {
-        $todayPrefix = 'PB-'.Carbon::now()->format('Ymd').'-';
+        $branchPrefix = StoreProfile::transactionBranchPrefix();
+        $todayPrefix = ($branchPrefix ? "PB-{$branchPrefix}-" : 'PB-').Carbon::now()->format('Ymd').'-';
 
         $query = Purchase::withTrashed()
             ->where('no_faktur', 'like', "{$todayPrefix}%")

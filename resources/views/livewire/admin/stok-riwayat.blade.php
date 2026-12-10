@@ -142,12 +142,12 @@
                             </td>
                             <td class="py-2 px-3">
                                 <div class="font-semibold text-zinc-900 dark:text-zinc-100">
-                                    {{ $m->product->nama ?? 'Produk Dihapus' }}
+                                    {{ $m->product?->nama ?? 'Produk Dihapus' }}
                                 </div>
                                 <div class="text-[11px] font-mono text-zinc-600 dark:text-zinc-400 flex items-center gap-2">
-                                    <span>{{ $m->product->kode_produk ?? '-' }}</span>
+                                    <span>{{ $m->product?->kode_produk ?? '-' }}</span>
                                     <span>&bull;</span>
-                                    <span>{{ $m->product->satuan ?? 'pcs' }}</span>
+                                    <span>{{ $m->product?->satuan ?? 'pcs' }}</span>
                                 </div>
                             </td>
                             <td class="py-2 px-3 text-center">

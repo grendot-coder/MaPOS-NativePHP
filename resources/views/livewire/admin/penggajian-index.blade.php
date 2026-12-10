@@ -36,7 +36,7 @@
         <div class="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs space-y-1">
             <div class="text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Total Gaji Bersih Periode</div>
             <div class="text-2xl font-bold font-mono tabular-nums text-zinc-900 dark:text-zinc-100">Rp {{ number_format($totalGajiPeriode, 0, ',', '.') }}</div>
-            <div class="text-[11px] text-zinc-600 dark:text-zinc-400">Periode {{ \Carbon\Carbon::parse($filterBulan . '-01')->translatedFormat('F Y') }}</div>
+            <div class="text-[11px] text-zinc-600 dark:text-zinc-400">Periode {{ preg_match('/^\d{4}-\d{2}$/', $filterBulan) ? \Carbon\Carbon::parse($filterBulan . '-01')->translatedFormat('F Y') : 'Semua Periode' }}</div>
         </div>
         <div class="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs space-y-1">
             <div class="text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Kasbon Terpotong</div>
@@ -132,19 +132,19 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label for="pay-gaji" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Gaji Pokok (Rp) *</label>
-                    <flux:input id="pay-gaji" type="number" step="1000" min="0" wire:model.live="gaji_pokok" size="sm" class="font-mono" required />
+                    <flux:input id="pay-gaji" type="number" step="1000" min="0" wire:model.live.debounce.250ms="gaji_pokok" size="sm" class="font-mono" required />
                 </div>
                 <div>
                     <label for="pay-tunj" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Tunjangan (Rp) *</label>
-                    <flux:input id="pay-tunj" type="number" step="1000" min="0" wire:model.live="tunjangan" size="sm" class="font-mono" required />
+                    <flux:input id="pay-tunj" type="number" step="1000" min="0" wire:model.live.debounce.250ms="tunjangan" size="sm" class="font-mono" required />
                 </div>
                 <div>
                     <label for="pay-bonus" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Bonus / Lembur (Rp)</label>
-                    <flux:input id="pay-bonus" type="number" step="1000" min="0" wire:model.live="bonus" size="sm" class="font-mono" />
+                    <flux:input id="pay-bonus" type="number" step="1000" min="0" wire:model.live.debounce.250ms="bonus" size="sm" class="font-mono" />
                 </div>
                 <div>
                     <label for="pay-pot" class="block font-medium text-zinc-700 dark:text-zinc-300 mb-1">Potongan Lain (Rp)</label>
-                    <flux:input id="pay-pot" type="number" step="1000" min="0" wire:model.live="potongan_lain" size="sm" class="font-mono" />
+                    <flux:input id="pay-pot" type="number" step="1000" min="0" wire:model.live.debounce.250ms="potongan_lain" size="sm" class="font-mono" />
                 </div>
             </div>
 

@@ -2,8 +2,6 @@
     'sidebar' => false,
 ])
 
-<flux:sidebar.brand :name="config('app.name', 'MaPOS')" {{ $attributes }}>
-    <x-slot name="logo" class="flex aspect-square size-8 items-center justify-center rounded-md bg-accent-content text-accent-foreground">
-        <x-app-logo-icon class="size-5 fill-current text-white dark:text-black" />
-    </x-slot>
-</flux:sidebar.brand>
+<a {{ $attributes->class(['flex h-10 min-w-0 items-center px-2 text-base font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100 truncate']) }} data-flux-sidebar-brand>
+    {{ config('app.name', 'MaPOS') }}
+</a>

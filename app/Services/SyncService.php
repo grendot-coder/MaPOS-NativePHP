@@ -2,26 +2,9 @@
 
 namespace App\Services;
 
-use App\Models\CashShift;
-use App\Models\Customer;
-use App\Models\Dropshipper;
-use App\Models\Employee;
-use App\Models\Golongan;
-use App\Models\Jabatan;
-use App\Models\Payroll;
-use App\Models\Pengeluaran;
 use App\Models\Product;
-use App\Models\Purchase;
-use App\Models\PurchasePayment;
-use App\Models\PurchaseReturn;
 use App\Models\Sale;
-use App\Models\SalePayment;
-use App\Models\SaleReturn;
-use App\Models\StockMovement;
 use App\Models\StoreProfile;
-use App\Models\Supplier;
-use App\Models\User;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -35,8 +18,11 @@ class SyncService
 
     protected int $timeout;
 
-    public function __construct()
+    protected SyncBatchApplier $applier;
+
+    public function __construct(?SyncBatchApplier $applier = null)
     {
+        $this->applier = $applier ?? new SyncBatchApplier;
         $this->refreshConfig();
     }
 
@@ -55,12 +41,20 @@ class SyncService
      *
      * @return array{success: bool, message: string, server_time: ?string}
      */
-    public function ping(): array
+    public function ping(?int $timeout = null): array
     {
         $this->refreshConfig();
 
+        if ($this->isSelfLoopbackRequest()) {
+            return [
+                'success' => false,
+                'message' => 'Perangkat ini adalah Server Pusat (sinkronisasi dilakukan dari Desktop App).',
+                'server_time' => null,
+            ];
+        }
+
         try {
-            $response = Http::timeout($this->timeout)
+            $response = Http::timeout($timeout ?? $this->timeout)
                 ->withToken($this->apiToken)
                 ->acceptJson()
                 ->get("{$this->serverUrl}/api/sync/ping");
@@ -96,8 +90,16 @@ class SyncService
     {
         $this->refreshConfig();
 
+        if ($this->isSelfLoopbackRequest()) {
+            return [
+                'success' => false,
+                'count' => 0,
+                'message' => 'Perangkat ini adalah Server Pusat (sinkronisasi dilakukan dari Desktop App).',
+            ];
+        }
+
         $unsyncedSales = Sale::whereNull('synced_at')
-            ->with('items')
+            ->with(['items', 'kasir:id,email'])
             ->orderBy('created_at', 'asc')
             ->limit($limit)
             ->get();
@@ -112,7 +114,7 @@ class SyncService
 
         $payload = [
             'branch_id' => $this->branchId,
-            'sales' => $unsyncedSales->map(fn (Sale $sale): array => $this->mapSaleToPayload($sale))->toArray(),
+            'sales' => $unsyncedSales->map(fn (Sale $sale): array => $this->applier->mapSaleToPayload($sale))->toArray(),
         ];
 
         try {
@@ -158,33 +160,20 @@ class SyncService
     {
         $this->refreshConfig();
 
-        $unsyncedSales = Sale::whereNull('synced_at')
-            ->with('items')
-            ->orderBy('created_at', 'asc')
-            ->get();
+        if ($this->isSelfLoopbackRequest()) {
+            return [
+                'success' => false,
+                'counts' => [],
+                'sales_count' => 0,
+                'message' => 'Perangkat ini adalah Server Pusat (sinkronisasi dilakukan dari Desktop App).',
+            ];
+        }
 
-        $payload = [
-            'branch_id' => $this->branchId,
-            'users' => User::query()->select(['name', 'email', 'role'])->get()->toArray(),
-            'golongans' => Golongan::withTrashed()->get()->toArray(),
-            'products' => Product::withTrashed()->get()->toArray(),
-            'jabatans' => Jabatan::withTrashed()->get()->toArray(),
-            'employees' => Employee::withTrashed()->with('user:id,email')->get()->toArray(),
-            'customers' => Customer::withTrashed()->get()->toArray(),
-            'dropshippers' => Dropshipper::withTrashed()->get()->toArray(),
-            'suppliers' => Supplier::withTrashed()->get()->toArray(),
-            'store_profile' => StoreProfile::first()?->toArray(),
-            'cash_shifts' => CashShift::withTrashed()->get()->toArray(),
-            'sales' => $unsyncedSales->map(fn (Sale $sale): array => $this->mapSaleToPayload($sale))->toArray(),
-            'purchases' => Purchase::withTrashed()->with('items')->get()->toArray(),
-            'sale_payments' => SalePayment::query()->get()->toArray(),
-            'purchase_payments' => PurchasePayment::query()->get()->toArray(),
-            'sale_returns' => SaleReturn::withTrashed()->with('items')->get()->toArray(),
-            'purchase_returns' => PurchaseReturn::withTrashed()->with('items')->get()->toArray(),
-            'payrolls' => Payroll::withTrashed()->get()->toArray(),
-            'pengeluarans' => Pengeluaran::withTrashed()->get()->toArray(),
-            'stock_movements' => StockMovement::query()->get()->toArray(),
-        ];
+        $payload = $this->applier->exportPayload(
+            since: null,
+            onlyUnsyncedSales: true,
+            branchId: $this->branchId
+        );
 
         try {
             $response = Http::timeout($this->timeout)
@@ -227,13 +216,21 @@ class SyncService
     }
 
     /**
-     * Pull updated products, categories, and master tables from central server into local database.
+     * Pull updated products, categories, master tables, and operational records from central server into local database.
      *
      * @return array{success: bool, count: int, message: string}
      */
     public function pullCatalog(?string $since = null): array
     {
         $this->refreshConfig();
+
+        if ($this->isSelfLoopbackRequest()) {
+            return [
+                'success' => false,
+                'count' => 0,
+                'message' => 'Perangkat ini adalah Server Pusat (sinkronisasi dilakukan dari Desktop App).',
+            ];
+        }
 
         try {
             $query = $since ? ['since' => $since] : [];
@@ -251,135 +248,25 @@ class SyncService
                 ];
             }
 
-            $this->upsertFromPayload(Golongan::class, $response->json('golongans', []), true, fn (array $g): array => [
-                'kode_golongan' => $g['kode_golongan'],
-                'nama_golongan' => $g['nama_golongan'],
-                'deleted_at' => $g['deleted_at'] ?? null,
-            ]);
-
             $pendingProductIds = Sale::whereNull('synced_at')
                 ->join('sale_items', 'sales.id', '=', 'sale_items.sale_id')
                 ->pluck('sale_items.product_id')
                 ->unique()
+                ->values()
                 ->all();
 
-            $products = $response->json('products', []);
-            $count = 0;
-
-            foreach ($products as $p) {
-                $existing = Product::withTrashed()->find($p['id']);
-                $hasPendingLocalSales = in_array($p['id'], $pendingProductIds, true);
-
-                $attributes = [
-                    'kode_produk' => $p['kode_produk'],
-                    'nama' => $p['nama'],
-                    'golongan_id' => $p['golongan_id'] ?? null,
-                    'satuan' => $p['satuan'] ?? 'pcs',
-                    'harga_beli' => $p['harga_beli'] ?? 0,
-                    'harga_retail' => $p['harga_retail'] ?? 0,
-                    'harga_grosir_1' => $p['harga_grosir_1'] ?? null,
-                    'min_qty_grosir_1' => $p['min_qty_grosir_1'] ?? null,
-                    'harga_grosir_2' => $p['harga_grosir_2'] ?? null,
-                    'min_qty_grosir_2' => $p['min_qty_grosir_2'] ?? null,
-                    'harga_grosir_3' => $p['harga_grosir_3'] ?? null,
-                    'min_qty_grosir_3' => $p['min_qty_grosir_3'] ?? null,
-                    'diskon' => $p['diskon'] ?? 0,
-                    'promo_mulai' => $p['promo_mulai'] ?? null,
-                    'promo_sampai' => $p['promo_sampai'] ?? null,
-                    'min_stok' => $p['min_stok'] ?? 0,
-                    'deleted_at' => $p['deleted_at'] ?? null,
-                ];
-
-                if (! $hasPendingLocalSales || ! $existing) {
-                    $attributes['stok_etalase'] = $p['stok_etalase'] ?? 0;
-                    $attributes['stok_gudang'] = $p['stok_gudang'] ?? 0;
-                    $attributes['stok'] = $p['stok'] ?? 0;
-                }
-
-                $record = $existing ?? new Product;
-                $record->id = $p['id'];
-                $record->fill($attributes);
-                $record->save();
-                $count++;
+            $payload = $response->json();
+            if (! is_array($payload)) {
+                $payload = [];
             }
 
-            $this->upsertFromPayload(Customer::class, $response->json('customers', []), true, fn (array $c): array => [
-                'kode_member' => $c['kode_member'],
-                'nama' => $c['nama'],
-                'telepon' => $c['telepon'] ?? null,
-                'alamat' => $c['alamat'] ?? null,
-                'poin' => $c['poin'] ?? 0,
-                'limit_kredit' => $c['limit_kredit'] ?? 0,
-                'piutang_berjalan' => $c['piutang_berjalan'] ?? 0,
-                'deleted_at' => $c['deleted_at'] ?? null,
-            ]);
+            $applied = $this->applier->apply(
+                $payload,
+                deductStockOnNewSales: false,
+                protectedStockProductIds: $pendingProductIds
+            );
 
-            $this->upsertFromPayload(Dropshipper::class, $response->json('dropshippers', []), true, fn (array $d): array => [
-                'kode_dropshipper' => $d['kode_dropshipper'],
-                'nama' => $d['nama'],
-                'telepon' => $d['telepon'] ?? null,
-                'alamat' => $d['alamat'] ?? null,
-                'diskon_khusus' => $d['diskon_khusus'] ?? 0,
-                'status_aktif' => (bool) ($d['status_aktif'] ?? true),
-                'deleted_at' => $d['deleted_at'] ?? null,
-            ]);
-
-            $this->upsertFromPayload(Supplier::class, $response->json('suppliers', []), true, fn (array $s): array => [
-                'nama' => $s['nama'],
-                'telepon' => $s['telepon'] ?? null,
-                'alamat' => $s['alamat'] ?? null,
-                'nama_kontak' => $s['nama_kontak'] ?? null,
-                'catatan' => $s['catatan'] ?? null,
-                'deleted_at' => $s['deleted_at'] ?? null,
-            ]);
-
-            $this->upsertFromPayload(Jabatan::class, $response->json('jabatans', []), true, fn (array $j): array => [
-                'kode_jabatan' => $j['kode_jabatan'],
-                'nama_jabatan' => $j['nama_jabatan'],
-                'gaji_pokok_default' => $j['gaji_pokok_default'] ?? 0,
-                'tunjangan_default' => $j['tunjangan_default'] ?? 0,
-                'deskripsi' => $j['deskripsi'] ?? null,
-                'deleted_at' => $j['deleted_at'] ?? null,
-            ]);
-
-            $userIdsByEmail = [];
-            foreach (User::query()->select(['id', 'email'])->get() as $u) {
-                $userIdsByEmail[strtolower($u->email)] = $u->id;
-            }
-
-            $this->upsertFromPayload(Employee::class, $response->json('employees', []), true, function (array $e) use ($userIdsByEmail): array {
-                $email = $e['user']['email'] ?? $e['user_email'] ?? null;
-
-                return [
-                    'kode_karyawan' => $e['kode_karyawan'],
-                    'jabatan_id' => $e['jabatan_id'],
-                    'user_id' => ! empty($email) ? ($userIdsByEmail[strtolower($email)] ?? null) : null,
-                    'nama' => $e['nama'],
-                    'telepon' => $e['telepon'] ?? null,
-                    'alamat' => $e['alamat'] ?? null,
-                    'tanggal_masuk' => $e['tanggal_masuk'] ?? null,
-                    'gaji_pokok' => $e['gaji_pokok'] ?? 0,
-                    'tunjangan' => $e['tunjangan'] ?? 0,
-                    'status_aktif' => (bool) ($e['status_aktif'] ?? true),
-                    'deleted_at' => $e['deleted_at'] ?? null,
-                ];
-            });
-
-            $storeProfile = $response->json('store_profile');
-            if (is_array($storeProfile)) {
-                $localProfile = StoreProfile::getProfile();
-                $localProfile->update([
-                    'nama_toko' => $storeProfile['nama_toko'] ?? $localProfile->nama_toko,
-                    'slogan' => $storeProfile['slogan'] ?? $localProfile->slogan,
-                    'alamat' => $storeProfile['alamat'] ?? $localProfile->alamat,
-                    'telepon' => $storeProfile['telepon'] ?? $localProfile->telepon,
-                    'email' => $storeProfile['email'] ?? $localProfile->email,
-                    'website' => $storeProfile['website'] ?? $localProfile->website,
-                    'footer_struk' => $storeProfile['footer_struk'] ?? $localProfile->footer_struk,
-                    'ukuran_kertas' => $storeProfile['ukuran_kertas'] ?? $localProfile->ukuran_kertas,
-                    'kasir_max_refund' => $storeProfile['kasir_max_refund'] ?? $localProfile->kasir_max_refund,
-                ]);
-            }
+            $count = $applied['counts']['products'] ?? Product::count();
 
             return [
                 'success' => true,
@@ -396,7 +283,7 @@ class SyncService
     }
 
     /**
-     * Execute full two-way sync: push operational dependencies, push sales, then pull catalog.
+     * Execute full two-way sync: push operational dependencies, push sales, then pull catalog & transactions.
      *
      * @return array{success: bool, batch: array<string, mixed>, sales: array<string, mixed>, catalog: array<string, mixed>, message: string}
      */
@@ -418,9 +305,23 @@ class SyncService
             } while ($res['count'] === 200);
         }
 
+        if (! $batch['success'] || ! $sales['success']) {
+            return [
+                'success' => false,
+                'batch' => $batch,
+                'sales' => $sales,
+                'catalog' => [
+                    'success' => false,
+                    'count' => 0,
+                    'message' => 'Pull dilewati karena proses push gagal.',
+                ],
+                'message' => trim($batch['message'].' '.$sales['message']),
+            ];
+        }
+
         $catalog = $this->pullCatalog();
 
-        $success = $batch['success'] && $sales['success'] && $catalog['success'];
+        $success = $catalog['success'];
 
         return [
             'success' => $success,
@@ -433,63 +334,27 @@ class SyncService
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    protected function mapSaleToPayload(Sale $sale): array
+    protected function isSelfLoopbackRequest(): bool
     {
-        return [
-            'id' => $sale->id,
-            'no_transaksi' => $sale->no_transaksi,
-            'kasir_id' => $sale->kasir_id,
-            'cash_shift_id' => $sale->cash_shift_id,
-            'customer_id' => $sale->customer_id,
-            'waktu' => $sale->waktu?->toIso8601String() ?? now()->toIso8601String(),
-            'total' => (float) $sale->total,
-            'bayar' => (float) $sale->bayar,
-            'kembali' => (float) $sale->kembali,
-            'metode_pembayaran' => $sale->metode_pembayaran ?? 'cash',
-            'status_pembayaran' => $sale->status_pembayaran ?? 'lunas',
-            'sisa_piutang' => (float) ($sale->sisa_piutang ?? 0),
-            'poin_didapat' => (int) ($sale->poin_didapat ?? 0),
-            'poin_dipakai' => (int) ($sale->poin_dipakai ?? 0),
-            'potongan_poin' => (float) ($sale->potongan_poin ?? 0),
-            'is_dropship' => (bool) ($sale->is_dropship ?? false),
-            'dropshipper_id' => $sale->dropshipper_id,
-            'dropship_penerima_nama' => $sale->dropship_penerima_nama,
-            'dropship_penerima_telepon' => $sale->dropship_penerima_telepon,
-            'dropship_penerima_alamat' => $sale->dropship_penerima_alamat,
-            'items' => $sale->items->map(function ($item): array {
-                return [
-                    'id' => $item->id,
-                    'product_id' => $item->product_id,
-                    'kode_produk' => $item->kode_produk,
-                    'nama_produk' => $item->nama_produk,
-                    'qty' => (int) $item->qty,
-                    'harga_satuan' => (float) $item->harga_satuan,
-                    'subtotal' => (float) $item->subtotal,
-                ];
-            })->toArray(),
-        ];
-    }
-
-    /**
-     * @param  class-string<Model>  $modelClass
-     * @param  array<int, array<string, mixed>>  $rows
-     * @param  callable(array<string, mixed>): array<string, mixed>  $mapper
-     */
-    protected function upsertFromPayload(string $modelClass, array $rows, bool $softDeletes, callable $mapper): void
-    {
-        foreach ($rows as $row) {
-            if (empty($row['id'])) {
-                continue;
-            }
-
-            /** @var Model $record */
-            $record = ($softDeletes ? $modelClass::withTrashed()->find($row['id']) : $modelClass::find($row['id'])) ?? new $modelClass;
-            $record->setAttribute('id', $row['id']);
-            $record->fill($mapper($row));
-            $record->save();
+        if (config('nativephp-internal.running') || (app()->runningInConsole() && ! app()->runningUnitTests()) || ! app()->bound('request')) {
+            return false;
         }
+
+        $current = parse_url(request()->getSchemeAndHttpHost());
+        $target = parse_url($this->serverUrl);
+        if (! is_array($current) || ! is_array($target)) {
+            return false;
+        }
+
+        $localHosts = ['127.0.0.1', 'localhost'];
+        $currentHost = strtolower((string) ($current['host'] ?? ''));
+        $targetHost = strtolower((string) ($target['host'] ?? ''));
+        $sameHost = $currentHost === $targetHost
+            || (in_array($currentHost, $localHosts, true) && in_array($targetHost, $localHosts, true));
+
+        $currentPort = (int) ($current['port'] ?? (($current['scheme'] ?? 'http') === 'https' ? 443 : 80));
+        $targetPort = (int) ($target['port'] ?? (($target['scheme'] ?? 'http') === 'https' ? 443 : 80));
+
+        return $sameHost && $currentPort === $targetPort;
     }
 }

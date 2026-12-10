@@ -187,7 +187,7 @@
                     @forelse($recentSaleReturns as $r)
                     <tr>
                         <td class="p-3 font-mono font-bold">{{ $r->no_retur }}</td>
-                        <td class="p-3 font-mono text-zinc-600 dark:text-zinc-400">{{ $r->sale->no_transaksi ?? '-' }}</td>
+                        <td class="p-3 font-mono text-zinc-600 dark:text-zinc-400">{{ $r->sale?->no_transaksi ?? '-' }}</td>
                         <td class="p-3 font-mono text-zinc-600 dark:text-zinc-400">{{ $r->waktu->format('d/m/Y H:i') }}</td>
                         <td class="p-3 uppercase text-[11px]">{{ str_replace('_', ' ', $r->metode_refund) }}</td>
                         <td class="p-3 text-right font-mono tabular-nums font-bold text-rose-600 dark:text-rose-400">Rp {{ number_format($r->total_refund, 0, ',', '.') }}</td>
@@ -265,7 +265,7 @@
                         <tr wire:key="purchase-item-row-{{ $selectedPurchase->id }}-{{ $item->id }}">
                             <td class="p-2">
                                 <div class="font-semibold text-zinc-900 dark:text-zinc-100">{{ $item->nama_produk }}</div>
-                                <div class="text-[11px] font-mono text-zinc-600 dark:text-zinc-400">Modal: Rp {{ number_format($item->harga_beli, 0, ',', '.') }} &bull; Stok skrg: {{ $item->product->stok ?? 0 }}</div>
+                                <div class="text-[11px] font-mono text-zinc-600 dark:text-zinc-400">Modal: Rp {{ number_format($item->harga_beli, 0, ',', '.') }} &bull; Stok skrg: {{ $item->product?->stok ?? 0 }}</div>
                             </td>
                             <td class="p-2 text-center font-mono tabular-nums">{{ $item->qty }}</td>
                             <td class="p-2 text-center font-mono tabular-nums text-zinc-600 dark:text-zinc-400">{{ $returned }}</td>
@@ -337,7 +337,7 @@
                     @forelse($recentPurchaseReturns as $r)
                     <tr>
                         <td class="p-3 font-mono font-bold">{{ $r->no_retur }}</td>
-                        <td class="p-3 font-mono text-zinc-600 dark:text-zinc-400">{{ $r->purchase->no_faktur ?? '-' }}</td>
+                        <td class="p-3 font-mono text-zinc-600 dark:text-zinc-400">{{ $r->purchase?->no_faktur ?? '-' }}</td>
                         <td class="p-3 font-mono text-zinc-600 dark:text-zinc-400">{{ $r->waktu->format('d/m/Y H:i') }}</td>
                         <td class="p-3 uppercase text-[11px]">{{ str_replace('_', ' ', $r->metode_pengembalian) }}</td>
                         <td class="p-3 text-right font-mono tabular-nums font-bold text-amber-700 dark:text-amber-400">Rp {{ number_format($r->total_retur, 0, ',', '.') }}</td>

@@ -8,6 +8,7 @@ use App\Models\SaleItem;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -100,15 +101,17 @@ class LaporanPenjualan extends Component
     }
 
     /** @return Builder<Sale> */
-    protected function filteredSalesQuery(): Builder
+    protected function filteredSalesQuery(bool $withRelations = true): Builder
     {
-        $query = Sale::with(['kasir', 'cashShift', 'customer', 'dropshipper', 'items.product']);
+        $query = $withRelations
+            ? Sale::with(['kasir', 'cashShift', 'customer', 'dropshipper', 'items.product'])
+            : Sale::query();
 
         if (! empty($this->startDate)) {
-            $query->whereDate('waktu', '>=', $this->startDate);
+            $query->where('waktu', '>=', Carbon::parse($this->startDate)->startOfDay());
         }
         if (! empty($this->endDate)) {
-            $query->whereDate('waktu', '<=', $this->endDate);
+            $query->where('waktu', '<=', Carbon::parse($this->endDate)->endOfDay());
         }
         if (! empty($this->selectedKasir)) {
             $query->where('kasir_id', $this->selectedKasir);
@@ -163,12 +166,14 @@ class LaporanPenjualan extends Component
 
     public function render()
     {
-        $query = $this->filteredSalesQuery();
+        $query = $this->filteredSalesQuery(true);
+        $statsQuery = $this->filteredSalesQuery(false);
 
-        // Statistik
-        $statsQuery = clone $query;
-        $totalOmzet = (clone $statsQuery)->sum('total');
-        $totalTransaksi = (clone $statsQuery)->count();
+        $summary = (clone $statsQuery)
+            ->selectRaw('COALESCE(SUM(total), 0) as total_omzet, COUNT(*) as total_transaksi')
+            ->first();
+        $totalOmzet = (float) ($summary?->total_omzet ?? 0);
+        $totalTransaksi = (int) ($summary?->total_transaksi ?? 0);
         $totalItemTerjual = (clone $statsQuery)
             ->join('sale_items', 'sales.id', '=', 'sale_items.sale_id')
             ->sum('sale_items.qty');
@@ -183,23 +188,29 @@ class LaporanPenjualan extends Component
             ->limit(10)
             ->get();
 
-        // Analisis Jam Sibuk (Peak Hours)
-        $hourStats = [];
-        foreach ((clone $statsQuery)->select('waktu', 'total')->get() as $row) {
-            $hour = (int) $row->waktu->format('G');
-            if (! isset($hourStats[$hour])) {
-                $hourStats[$hour] = [
+        // Analisis Jam Sibuk (Peak Hours) via agregasi SQL
+        $hourExpression = match (DB::connection()->getDriverName()) {
+            'mysql', 'mariadb' => 'HOUR(waktu)',
+            'pgsql' => 'EXTRACT(HOUR FROM waktu)::int',
+            default => "CAST(strftime('%H', waktu) AS INTEGER)",
+        };
+
+        $peakHours = (clone $statsQuery)
+            ->selectRaw("{$hourExpression} as hour_num, COUNT(*) as tx_count, COALESCE(SUM(total), 0) as tx_omzet")
+            ->groupByRaw($hourExpression)
+            ->orderByRaw("{$hourExpression} ASC")
+            ->get()
+            ->map(function ($row): array {
+                $hour = (int) $row->hour_num;
+
+                return [
                     'hour' => $hour,
                     'label' => sprintf('%02d:00', $hour),
-                    'count' => 0,
-                    'omzet' => 0.0,
+                    'count' => (int) $row->tx_count,
+                    'omzet' => (float) $row->tx_omzet,
                 ];
-            }
-            $hourStats[$hour]['count']++;
-            $hourStats[$hour]['omzet'] += (float) $row->total;
-        }
-        ksort($hourStats);
-        $peakHours = array_values($hourStats);
+            })
+            ->all();
         $maxHourCount = ! empty($peakHours) ? max(array_column($peakHours, 'count')) : 0;
 
         $sales = $query->latest('waktu')->paginate(15);

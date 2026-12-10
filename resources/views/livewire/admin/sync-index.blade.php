@@ -176,7 +176,7 @@
                 <label for="sync-token" class="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
                     Kunci Akses Server Baru {{ $hasCustomToken ? '(Kosongkan jika tidak diubah)' : '' }}
                 </label>
-                <flux:input id="sync-token" wire:model="syncApiToken" type="password" size="sm" placeholder="••••••••••••" autocomplete="new-password" viewable />
+                <flux:input id="sync-token" wire:model="syncApiToken" type="password" size="sm" placeholder="{{ $hasCustomToken ? 'Kosongkan jika tidak diubah' : 'Kosongkan untuk pakai token bawaan, atau isi token baru' }}" autocomplete="new-password" viewable />
                 @error('syncApiToken') <p class="text-rose-600 dark:text-rose-400 text-[11px] mt-1">{{ $message }}</p> @enderror
             </div>
 
