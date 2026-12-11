@@ -28,7 +28,6 @@ class NativeAppServiceProvider implements ProvidesPhpIni
             ->minWidth(1024)
             ->minHeight(700)
             ->hideMenu()
-            ->rememberState()
             ->showDevTools(false);
 
         // 3. Pastikan migrasi & seed awal hanya berjalan saat versi berubah atau DB baru dibuat

@@ -119,6 +119,7 @@ return [
         '*.log',
         '*.iss',
         '*.bat',
+        'apply-nativephp-desktop-fix.ps1',
     ],
 
     /**

@@ -16,6 +16,12 @@ if not exist ".env" (
     )
 )
 
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0apply-nativephp-desktop-fix.ps1"
+if errorlevel 1 (
+    echo [ERROR] Could not apply the NativePHP single-instance recovery fix!
+    exit /b 1
+)
+
 if exist ".env.build.bak" (
     echo [INFO] Restoring interrupted build backup .env.build.bak...
     move /y ".env.build.bak" ".env" >nul
