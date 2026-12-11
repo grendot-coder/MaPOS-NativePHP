@@ -3,6 +3,8 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = $PSScriptRoot
 $composerLockPath = Join-Path $projectRoot 'composer.lock'
 $electronEntryPath = Join-Path $projectRoot 'vendor\nativephp\desktop\resources\electron\electron-plugin\src\index.ts'
+$windowApiPath = Join-Path $projectRoot 'vendor\nativephp\desktop\resources\electron\electron-plugin\src\server\api\window.ts'
+$diagnosticsPath = Join-Path $projectRoot 'vendor\nativephp\desktop\resources\electron\electron-plugin\src\server\diagnostics.ts'
 
 if (-not (Test-Path -LiteralPath $composerLockPath)) {
     throw "Composer lock file not found: $composerLockPath"
@@ -18,10 +20,126 @@ if (-not $desktopPackage -or $desktopPackage.version -ne '2.5.0') {
 if (-not (Test-Path -LiteralPath $electronEntryPath)) {
     throw "NativePHP Electron entry point not found: $electronEntryPath"
 }
+if (-not (Test-Path -LiteralPath $windowApiPath)) {
+    throw "NativePHP window API not found: $windowApiPath"
+}
 
 $source = [System.IO.File]::ReadAllText($electronEntryPath)
+$windowSource = [System.IO.File]::ReadAllText($windowApiPath)
 $newline = if ($source.Contains("`r`n")) { "`r`n" } else { "`n" }
 $source = $source.Replace("`r`n", "`n")
+$windowSource = $windowSource.Replace("`r`n", "`n")
+
+$diagnosticsSource = @'
+import { appendFile } from 'fs/promises';
+import { app } from 'electron';
+import { resolve } from 'path';
+
+export function logDesktopDiagnostic(details: Record<string, unknown>): void {
+    const path = resolve(app.getPath('userData'), 'desktop-diagnostics.log');
+    const line = `${new Date().toISOString()} ${JSON.stringify(details)}\n`;
+
+    void appendFile(path, line, 'utf8').catch((error: unknown) => {
+        console.error('Unable to write desktop diagnostics:', error);
+    });
+}
+'@
+$diagnosticsSource = $diagnosticsSource.Replace("`r`n", "`n").TrimEnd("`n")
+if (Test-Path -LiteralPath $diagnosticsPath) {
+    $existingDiagnosticsSource = [System.IO.File]::ReadAllText($diagnosticsPath).Replace("`r`n", "`n").TrimEnd("`n")
+    if ($existingDiagnosticsSource -ne $diagnosticsSource) {
+        throw 'The NativePHP desktop diagnostics helper differs from the expected patch; review it before building.'
+    }
+} else {
+    [System.IO.File]::WriteAllText($diagnosticsPath, $diagnosticsSource.Replace("`n", $newline) + $newline, [System.Text.UTF8Encoding]::new($false))
+}
+
+$oldDiagnosticImport = "import state from './server/state.js';"
+$newDiagnosticImport = $oldDiagnosticImport + "`n" + "import { logDesktopDiagnostic } from './server/diagnostics.js';"
+$oldHttpListener = @'
+        session.defaultSession.webRequest.onBeforeSendHeaders(filter, (details, callback) => {
+            details.requestHeaders['X-NativePHP-Secret'] = state.randomSecret;
+
+            callback({ requestHeaders: details.requestHeaders });
+        });
+'@
+$newHttpListener = @'
+        session.defaultSession.webRequest.onBeforeSendHeaders(filter, (details, callback) => {
+            details.requestHeaders['X-NativePHP-Secret'] = state.randomSecret;
+
+            callback({ requestHeaders: details.requestHeaders });
+        });
+
+        session.defaultSession.webRequest.onCompleted(filter, (details) => {
+            if (details.statusCode < 400) {
+                return;
+            }
+
+            logDesktopDiagnostic({
+                type: 'http-request-failed',
+                method: details.method,
+                resourceType: details.resourceType,
+                statusCode: details.statusCode,
+                url: details.url.replace(/[?#].*$/, ''),
+            });
+        });
+'@
+$oldWindowDiagnosticImport = "import state from '../state.js';"
+$newWindowDiagnosticImport = $oldWindowDiagnosticImport + "`n" + "import { logDesktopDiagnostic } from '../diagnostics.js';"
+$oldLoadFailureListener = @'
+    window.webContents.on('did-fail-load', (event) => {
+        console.error('failed to open window...', event);
+    });
+'@
+$newLoadFailureListener = @'
+    window.webContents.on('did-fail-load', (event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+        logDesktopDiagnostic({
+            type: 'window-load-failed',
+            windowId: id,
+            errorCode,
+            errorDescription,
+            url: validatedURL.replace(/[?#].*$/, ''),
+            isMainFrame,
+        });
+    });
+'@
+$oldHttpListener = $oldHttpListener.Replace("`r`n", "`n").TrimEnd("`n")
+$newHttpListener = $newHttpListener.Replace("`r`n", "`n").TrimEnd("`n")
+$oldLoadFailureListener = $oldLoadFailureListener.Replace("`r`n", "`n").TrimEnd("`n")
+$newLoadFailureListener = $newLoadFailureListener.Replace("`r`n", "`n").TrimEnd("`n")
+
+if (-not $source.Contains("import { logDesktopDiagnostic } from './server/diagnostics.js';")) {
+    if (-not $source.Contains($oldDiagnosticImport)) {
+        throw 'The NativePHP state import was not found; refusing to add diagnostics to an unknown source.'
+    }
+    $source = $source.Replace($oldDiagnosticImport, $newDiagnosticImport)
+}
+if (-not $source.Contains("type: 'http-request-failed'")) {
+    if (-not $source.Contains($oldHttpListener)) {
+        throw 'The NativePHP request-header listener was not found; refusing to add diagnostics to an unknown source.'
+    }
+    $source = $source.Replace($oldHttpListener, $newHttpListener)
+}
+if (-not $windowSource.Contains("import { logDesktopDiagnostic } from '../diagnostics.js';")) {
+    if (-not $windowSource.Contains($oldWindowDiagnosticImport)) {
+        throw 'The NativePHP window state import was not found; refusing to add diagnostics to an unknown source.'
+    }
+    $windowSource = $windowSource.Replace($oldWindowDiagnosticImport, $newWindowDiagnosticImport)
+}
+if (-not $windowSource.Contains("type: 'window-load-failed'")) {
+    if (-not $windowSource.Contains($oldLoadFailureListener)) {
+        throw 'The NativePHP window-load failure listener was not found; refusing to patch an unknown source.'
+    }
+    $windowSource = $windowSource.Replace($oldLoadFailureListener, $newLoadFailureListener)
+}
+if (-not $source.Contains("type: 'http-request-failed'") -or -not $windowSource.Contains("type: 'window-load-failed'")) {
+    throw 'The NativePHP desktop diagnostic patch is incomplete.'
+}
+
+$source = $source.Replace("`n", $newline)
+$windowSource = $windowSource.Replace("`n", $newline)
+[System.IO.File]::WriteAllText($electronEntryPath, $source, [System.Text.UTF8Encoding]::new($false))
+[System.IO.File]::WriteAllText($windowApiPath, $windowSource, [System.Text.UTF8Encoding]::new($false))
 
 $oldHostFilter = '            urls: [`http://127.0.0.1:${state.phpPort}/*`],'
 $newHostFilter = '            urls: [' + "`n" +
@@ -64,7 +182,7 @@ if ($source.Contains('// MaPOS single-instance recovery')) {
         throw 'The NativePHP loopback authentication filter is incomplete.'
     }
 
-    Write-Output 'NativePHP single-instance recovery is already applied.'
+    Write-Output 'NativePHP recovery and desktop diagnostics are already applied.'
     exit 0
 }
 
@@ -170,4 +288,4 @@ $source = $source.Replace($oldImport, $newImport).Replace($oldHandler, $newHandl
 $source = $source.Replace("`n", $newline)
 [System.IO.File]::WriteAllText($electronEntryPath, $source, [System.Text.UTF8Encoding]::new($false))
 
-Write-Output 'Applied NativePHP single-instance recovery for nativephp/desktop 2.5.0.'
+Write-Output 'Applied NativePHP recovery and desktop diagnostics for nativephp/desktop 2.5.0.'

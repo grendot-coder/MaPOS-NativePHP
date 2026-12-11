@@ -22,6 +22,19 @@ if errorlevel 1 (
     exit /b 1
 )
 
+pushd "%~dp0vendor\nativephp\desktop\resources\electron"
+if errorlevel 1 (
+    echo [ERROR] Could not find the NativePHP Electron build directory!
+    exit /b 1
+)
+call npm run plugin:build
+set "PLUGIN_BUILD_ERR=%ERRORLEVEL%"
+popd
+if not "%PLUGIN_BUILD_ERR%"=="0" (
+    echo [ERROR] Could not compile the NativePHP Electron plugin!
+    exit /b %PLUGIN_BUILD_ERR%
+)
+
 if exist ".env.build.bak" (
     echo [INFO] Restoring interrupted build backup .env.build.bak...
     move /y ".env.build.bak" ".env" >nul
